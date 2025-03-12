@@ -1,0 +1,42 @@
+<div class="verification-code-container">
+  <!-- Tagline at the top of the page -->
+  <div class="tagline-container">
+    <div class="tagline">
+      <span class="smart">Smart</span>
+      <span class="secure">Secure</span>
+      <span class="seamless">Seamless</span>
+      <span class="simple">Simple</span>
+    </div>
+    <p class="welcome-text">Enter Verification Code</p>
+    <p class="subtext">We’ve sent a code to your email/phone.</p>
+  </div>
+
+  <!-- Main Content -->
+  <div class="verification-code-content">
+    <!-- Illustration -->
+    <div class="illustration">
+      <img src="assets/img/passresetillu.png" alt="Illustration" />
+    </div>
+
+    <!-- Form -->
+    <div class="verification-code-form">
+      <form (ngSubmit)="onSubmit()">
+        <div class="form-group">
+          <label for="code">Enter Verification Code:</label>
+          <div class="code-inputs">
+            <input type="text" id="code1" maxlength="1" [(ngModel)]="code[0]" name="code1" required />
+            <input type="text" id="code2" maxlength="1" [(ngModel)]="code[1]" name="code2" required />
+            <input type="text" id="code3" maxlength="1" [(ngModel)]="code[2]" name="code3" required />
+            <input type="text" id="code4" maxlength="1" [(ngModel)]="code[3]" name="code4" required />
+          </div>
+        </div>
+        <button type="submit" class="btn-submit">Verify</button>
+      </form>
+
+      <!-- Resend Code -->
+      <div class="resend-code">
+        <p>Didn’t receive a code? <a href="#">Resend</a></p>
+      </div>
+    </div>
+  </div>
+</div>

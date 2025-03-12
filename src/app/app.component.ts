@@ -1,12 +1,26 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterModule, Router, NavigationEnd} from '@angular/router'; // Import RouterModule
+import { CommonModule } from '@angular/common';
+import { HeaderComponent } from './header/header.component'; // Import HeaderComponent
+import { FooterComponent } from './footer/footer.component'; // Import FooterComponent
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  standalone: true, // Mark the component as standalone
+  imports: [RouterModule, HeaderComponent, CommonModule, FooterComponent], // Add imports here
   templateUrl: './app.component.html',
-  styleUrl: './app.component.css'
+  styleUrls: ['./app.component.css']
 })
 export class AppComponent {
   title = 'digibank';
+  showHeaderFooter: boolean = true;
+
+  constructor(private router: Router) {
+    this.router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd) {
+        // Hide header and footer only for the user-dashboard route
+        this.showHeaderFooter = !event.url.includes('/user-dashboard');
+      }
+    });
+  }
 }

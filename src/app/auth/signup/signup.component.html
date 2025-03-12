@@ -1,0 +1,129 @@
+<div class="signup-container">
+  <!-- Tagline at the top of the page -->
+  <div class="tagline-container">
+    <div class="tagline">
+      <span class="smart">Smart</span>
+      <span class="secure">Secure</span>
+      <span class="seamless">Seamless</span>
+      <span class="simple">Simple</span>
+    </div>
+    <p class="welcome-text">Create Your Account</p>
+    <p class="subtext">Create your account in minutes and take control of your finances.</p>
+  </div>
+
+  <!-- Main Content -->
+  <div class="signup-content">
+    <div class="illustration">
+      <img src="assets/img/Digiillu.png" alt="Illustration" />
+    </div>
+    <div class="signup-form-container">
+      <!-- Signup Form -->
+      <form (ngSubmit)="signup()" class="signup-form">
+        <!-- First Name and Last Name -->
+        <div class="form-row">
+          <div class="form-group">
+            <input
+              type="text"
+              id="firstName"
+              [(ngModel)]="firstName"
+              name="firstName"
+              placeholder="First Name"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <input
+              type="text"
+              id="lastName"
+              [(ngModel)]="lastName"
+              name="lastName"
+              placeholder="Last Name"
+              required
+            />
+          </div>
+        </div>
+
+        <!-- Birthday -->
+        <div class="form-group">
+          <label for="birthday">Birthday</label>
+          <div class="birthday-fields">
+            <select id="month" [(ngModel)]="birthday.month" name="month">
+              <option value="">Month</option>
+              <option *ngFor="let month of months" [value]="month">{{ month }}</option>
+            </select>
+            <select id="day" [(ngModel)]="birthday.day" name="day">
+              <option value="">Day</option>
+              <option *ngFor="let day of days" [value]="day">{{ day }}</option>
+            </select>
+            <select id="year" [(ngModel)]="birthday.year" name="year">
+              <option value="">Year</option>
+              <option *ngFor="let year of years" [value]="year">{{ year }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Gender -->
+        <div class="form-group">
+          <label for="gender">Gender</label>
+          <div class="gender-fields">
+            <label>
+              <input type="radio" name="gender" [(ngModel)]="gender" value="female" /> Female
+            </label>
+            <label>
+              <input type="radio" name="gender" [(ngModel)]="gender" value="male" /> Male
+            </label>
+          </div>
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+          <input
+            type="text"
+            id="email"
+            [(ngModel)]="email"
+            name="email"
+            placeholder="Mobile number or E-mail"
+            required
+          />
+        </div>
+
+        <!-- Password and Confirm Password -->
+        <div class="form-row">
+          <div class="form-group">
+            <input
+              type="password"
+              id="password"
+              [(ngModel)]="password"
+              name="password"
+              placeholder="Password"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <input
+              type="password"
+              id="confirmPassword"
+              [(ngModel)]="confirmPassword"
+              name="confirmPassword"
+              placeholder="Confirm Password"
+              required
+            />
+          </div>
+        </div>
+
+        <!-- Terms and Conditions -->
+        <div class="terms">
+          <p>By clicking Sign Up, you agree to our <a href="#">Terms</a>, <a href="#">Privacy Policy</a>, and <a href="#">Cookies Policy</a>.</p>
+        </div>
+
+        <!-- Sign Up Button -->
+        <button type="submit" class="btn-signup">SIGN UP</button>
+      </form>
+
+      <!-- Already Have an Account -->
+      <div class="already-have-account">
+        <p>Already have an account? <a routerLink="/login">Log In</a></p>
+      </div>
+    </div>
+  </div>
+</div>

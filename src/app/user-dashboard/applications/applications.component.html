@@ -1,0 +1,36 @@
+<div class="loan-applications-container">
+  <!-- Header -->
+  <div class="header">
+    <h1>Loan Applications</h1>
+    <p>Track and manage your loan applications</p>
+  </div>
+
+  <!-- Filter Options -->
+  <div class="filter-options">
+    <button class="filter-btn active" aria-label="Show all applications">All Applications</button>
+    <button class="filter-btn" aria-label="Show pending applications">Pending</button>
+    <button class="filter-btn" aria-label="Show approved applications">Approved</button>
+    <button class="filter-btn" aria-label="Show rejected applications">Rejected</button>
+  </div>
+
+  <!-- Application Cards -->
+  <div class="application-cards">
+    <div *ngFor="let app of applications" class="application-card">
+      <div class="application-header">
+        <h3>{{ app.type }} #{{ app.id }}</h3>
+        <span class="status" [ngClass]="app.status">{{ app.status | titlecase }}</span>
+      </div>
+      <div class="application-details">
+        <p><strong>Amount:</strong> {{ app.amount }}</p>
+        <p><strong>Term:</strong> {{ app.term }}</p>
+        <p><strong>Date:</strong> {{ app.date }}</p>
+      </div>
+      <div class="application-actions">
+        <button class="btn-view" (click)="navigateToDetails(app.id)" aria-label="View application details">View Details</button>
+        <button *ngIf="app.status === 'approved'" class="btn-sign" (click)="navigateToSignContract(app.id)" aria-label="Sign contract">Sign Contract</button>
+        <button *ngIf="app.status === 'approved'" class="btn-view" (click)="navigateToViewSchedule(app.id)" aria-label="View payment schedule">View Schedule</button>
+        <button *ngIf="app.status === 'rejected'" class="btn-explanation" (click)="navigateToViewExplanation(app.id)" aria-label="View rejection explanation">View Explanation</button>
+      </div>
+    </div>
+  </div>
+</div>

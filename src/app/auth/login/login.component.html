@@ -1,0 +1,57 @@
+<div class="login-container">
+    <!-- Tagline at the top of the page -->
+    <div class="tagline-container">
+      <div class="tagline">
+        <span class="smart">Smart</span>
+        <span class="secure">Secure</span>
+        <span class="seamless">Seamless</span>
+        <span class="simple">Simple</span>
+      </div>
+      <p class="welcome-text">Good to See You Again!</p>
+      <p class="subtext">Access your account securely in just a few clicks.</p>
+    </div>
+  
+    <!-- Main Content -->
+    <div class="login-content">
+      <div class="illustration">
+        <img src="assets/img/Privacy.png" alt="Illustration" />
+      </div>
+      <div class="login-form-container">
+        <!-- Login Form -->
+        <form (ngSubmit)="login()" class="login-form">
+          <div class="form-group">
+            <input
+              type="text"
+              id="email"
+              [(ngModel)]="email"
+              name="email"
+              placeholder="Mobile number or E-mail"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <input
+              type="password"
+              id="password"
+              [(ngModel)]="password"
+              name="password"
+              placeholder="Password"
+              required
+            />
+          </div>
+          <button type="submit" class="btn-login">LOG IN</button>
+        </form>
+  
+        <!-- Forgot Password and Sign Up -->
+        <div class="forgot-password">
+          <a routerLink="/forgot-password">Forgot Password?</a>
+        </div>
+        <div class="Sign-Up">
+            <p>Don't have an account? <a routerLink="/signup">Sign Up</a></p>
+          </div>
+      </div>
+    </div>
+  </div>
+
+  
+  

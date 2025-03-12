@@ -1,0 +1,125 @@
+<div class="financial-details-container">
+    <!-- Progress Container -->
+    <div class="progress-container">
+      <div class="progress-bar">
+        <div class="progress" style="width: 75%;"></div> <!-- 75% for Step 3 -->
+      </div>
+      <div class="progress-steps">
+        <div class="progress-step">1</div>
+        <div class="progress-step">2</div>
+        <div class="progress-step active">3</div>
+        <div class="progress-step">4</div>
+      </div>
+    </div>
+  
+    <!-- Header -->
+    <div class="header">
+      <h1>Let’s Understand Your Financial Situation</h1>
+      <p>To ensure a tailored loan offer, we need a few details about your finances. Don’t worry, this is quick and secure!</p>
+    </div>
+  
+    <!-- Main Content -->
+    <div class="financial-details-content">
+      <!-- Upload Section -->
+      <div class="upload-section">
+        <div class="upload-box">
+            <div class="bank-doc-illustration">
+                <img src="assets/img/bank-doc.png" alt="Bank Statement Illustration" />
+              </div> 
+          <h2>Upload Bank Statements</h2>
+          <p>Drag & drop your bank statements</p>
+          <button class="btn-upload">Upload Doc</button>
+          <button class="btn-upload">Take Picture</button>
+        </div>
+      </div>
+  
+      <!-- Financial Details Form -->
+      <form (ngSubmit)="onSubmit()" class="financial-details-form">
+        <div class="form-group">
+          <label for="primaryBank">Primary Bank</label>
+          <input
+            type="text"
+            id="primaryBank"
+            [(ngModel)]="primaryBank"
+            name="primaryBank"
+            placeholder="Enter Bank Name"
+            required
+          />
+        </div>
+  
+        <div class="form-group">
+          <label for="bankAccount">Bank Account</label>
+          <input
+            type="text"
+            id="bankAccount"
+            [(ngModel)]="bankAccount"
+            name="bankAccount"
+            placeholder="*******************************"
+            required
+          />
+        </div>
+  
+        <div class="form-group">
+          <label for="monthlyExpenses">Monthly Expenses</label>
+          <input
+            type="number"
+            id="monthlyExpenses"
+            [(ngModel)]="monthlyExpenses"
+            name="monthlyExpenses"
+            placeholder="00.0 TND"
+            required
+          />
+        </div>
+  
+        <div class="form-group">
+          <label for="existingLoans">Existing Loans</label>
+          <select id="existingLoans" [(ngModel)]="existingLoans" name="existingLoans" required>
+            <option value="">Select</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+  
+        <div class="form-group">
+          <label for="otherLiabilities">Other Liabilities</label>
+          <input
+            type="text"
+            id="otherLiabilities"
+            [(ngModel)]="otherLiabilities"
+            name="otherLiabilities"
+            placeholder="Optional"
+          />
+        </div>
+  
+        <div class="form-group">
+          <label for="monthlyIncome">Monthly Income (Net)</label>
+          <input
+            type="number"
+            id="monthlyIncome"
+            [(ngModel)]="monthlyIncome"
+            name="monthlyIncome"
+            placeholder="00.0 TND"
+            required
+          />
+        </div>
+  
+        <!-- Secure Data Notice -->
+        <p class="secure-data-text">
+          Your data is securely encrypted and will only be used to process your loan application in compliance with banking regulations.
+        </p>
+  
+<!-- Navigation and Save as Draft -->
+<div class="actions-container">
+  
+  <!-- Save as Draft -->
+  <div class="save-draft">
+    
+    <button class="btn-save-draft">Save as Draft</button>
+  </div>
+
+  <!-- Navigation Buttons -->
+  <div class="navigation-buttons">
+    <button type="button" class="btn-previous" (click)="goBack()">Previous</button>
+    <button type="submit" class="btn-next">Next Step</button>
+  </div>
+</div>

@@ -1,0 +1,62 @@
+<!-- HEADER -->
+<app-header></app-header>
+
+<!-- MAIN CONTENT -->
+<div class="offers">
+  <div class="container">
+    <!-- Title and Subtitle -->
+    <div class="title">
+      <h1>Customize Your Loan Request</h1>
+      <p>Adjust your loan details and explore your estimated repayment plan before applying.</p>
+    </div>
+
+    <!-- Progress Indicator -->
+    <div class="progress-indicator">
+      <div class="step completed">
+        <div class="circle">1</div>
+        <span>Simulation</span>
+      </div>
+      <div class="step active">
+        <div class="circle">2</div>
+        <span>Offers</span>
+      </div>
+      <div class="step">
+        <div class="circle">3</div>
+        <span>Apply</span>
+      </div>
+    </div>
+
+    <!-- Loan Offers -->
+    <div class="loan-offers">
+      <div class="offer">
+        <h2>Option 1</h2>
+        <div class="details">
+          <p><strong>Loan Amount:</strong> 25,000 TD</p>
+          <p><strong>Interest Rate:</strong> 5%</p>
+          <p><strong>Monthly Payment:</strong> 500 TD</p>
+          <p><strong>Total Repayment:</strong> 30,000 TD</p>
+        </div>
+        <button class="btn apply-btn" (click)="applyForLoan()">Apply for this loan</button>
+      </div>
+
+      <div class="offer">
+        <h2>Option 2</h2>
+        <div class="details">
+          <p><strong>Loan Amount:</strong> 30,000 TD</p>
+          <p><strong>Interest Rate:</strong> 6%</p>
+          <p><strong>Monthly Payment:</strong> 600 TD</p>
+          <p><strong>Total Repayment:</strong> 36,000 TD</p>
+        </div>
+        <button class="btn apply-btn" (click)="applyForLoan()">Apply for this loan</button>
+      </div>
+    </div>
+
+    <!-- Navigation Buttons -->
+    <div class="navigation-buttons">
+      <button class="btn previous-btn" routerLink="/loan-simulation">Previous</button>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<app-footer></app-footer>

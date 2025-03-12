@@ -1,0 +1,269 @@
+/* General Styles */
+.financial-details-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background-color: #f5f5f5;
+    font-family: 'Arial', sans-serif;
+    padding: 2rem;
+    padding-bottom: 120px; /* Adjust based on your footer height */
+  }
+  
+  /* Progress Container */
+  .progress-container {
+    width: 100%;
+    max-width: 800px;
+    margin-top: 80px; /* Adjust based on your header height */
+    margin-bottom: 2rem;
+  }
+  
+  /* Progress Bar */
+  .progress-bar {
+    width: 100%;
+    height: 8px;
+    background-color: #ddd;
+    border-radius: 4px;
+    position: relative;
+    margin-bottom: 1rem;
+  }
+  
+  .progress-bar .progress {
+    height: 100%;
+    background-color: #102C57;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+  
+  /* Progress Steps */
+  .progress-steps {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+  }
+  
+  .progress-step {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: #ddd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    color: #666;
+    position: relative;
+  }
+  
+  .progress-step.active {
+    background-color: #102C57;
+    color: #fff;
+  }
+  
+  .progress-step::after {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    background-color: #ddd;
+    top: 50%;
+    left: 50%;
+    transform: translateY(-50%);
+    z-index: -1;
+  }
+  
+  .progress-step:last-child::after {
+    display: none; /* Hide the line after the last step */
+  }
+  
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  
+  .header h1 {
+    font-size: 2rem;
+    color: #102C57;
+    margin-bottom: 0.5rem;
+  }
+  
+  .header p {
+    font-size: 1rem;
+    color: #666;
+  }
+  
+  /* Main Content */
+  .financial-details-content {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 1200px;
+    gap: 2rem;
+  }
+  
+  /* Upload Section */
+  .upload-section {
+    flex: 1;
+    max-width: 400px;
+    text-align: center;
+  }
+  
+  .upload-box {
+    border: 2px dashed #ddd;
+    border-radius: 10px;
+    padding: 1.5rem;
+    text-align: center;
+  }
+  
+  .bank-doc-illustration {
+    margin-bottom: 1rem;
+  }
+  
+  .bank-doc-illustration img {
+    width: 80px; /* Smaller illustration */
+    height: auto;
+  }
+  
+  .upload-box h2 {
+    font-size: 1.2rem;
+    color: #102C57;
+    margin-bottom: 0.5rem;
+  }
+  
+  .upload-box p {
+    font-size: 0.9rem;
+    color: #666;
+    margin-bottom: 1rem;
+  }
+  
+  .btn-upload {
+    padding: 0.5rem 1rem;
+    background-color: #102C57;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    margin: 0 0.5rem;
+    transition: background-color 0.3s ease;
+  }
+  
+  .btn-upload:hover {
+    background-color: #0a1f3d;
+  }
+  
+  /* Form */
+  .financial-details-form {
+    flex: 1;
+    max-width: 600px;
+    background-color: #fff;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  }
+  
+  .form-group {
+    margin-bottom: 1.5rem;
+  }
+  
+  .form-group label {
+    display: block;
+    font-size: 0.9rem;
+    color: #333;
+    margin-bottom: 0.5rem;
+  }
+  
+  .form-group input,
+  .form-group select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 1rem;
+    color: #333;
+    transition: border-color 0.3s ease;
+  }
+  
+  .form-group input:focus,
+  .form-group select:focus {
+    border-color: #102C57;
+    outline: none;
+  }
+  
+  /* Save Draft */
+  .save-draft {
+    margin-top: 1.5rem;
+    text-align: left; /* Align to the left */
+  }
+  
+  .btn-save-draft {
+    padding: 0.75rem 1.5rem;
+    background-color: #FFFFFF; /* White fill */
+    border: 1px solid #B3B3B3; /* Stroke */
+    border-radius: 10px; /* Corner radius */
+    color: #102C57; /* Text color */
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+  }
+  
+  .btn-save-draft:hover {
+    background-color: #F3F4F6; /* Light gray on hover */
+    border-color: #102C57; /* Darker stroke on hover */
+  }
+  
+  /* Navigation Buttons */
+  .navigation-buttons {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+  
+  .btn-previous {
+    padding: 0.75rem 1.5rem;
+    background-color: #F3F4F6; /* Light gray fill */
+    border: 1px solid #B3B3B3; /* Stroke */
+    border-radius: 10px; /* Corner radius */
+    color: #102C57; /* Text color */
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+  }
+  
+  .btn-previous:hover {
+    background-color: #E5E7EB; /* Slightly darker gray on hover */
+    border-color: #102C57; /* Darker stroke on hover */
+  }
+  
+  .btn-next {
+    padding: 0.75rem 1.5rem;
+    background-color: #2563EB; /* Blue fill */
+    border: none;
+    border-radius: 10px; /* Corner radius */
+    color: #FFFFFF; /* White text */
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  
+  .btn-next:hover {
+    background-color: #1D4ED8; /* Darker blue on hover */
+  }
+  
+  /* Secure Data Notice */
+  .secure-data-text {
+    font-size: 0.9rem;
+    color: #666;
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+  .actions-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.5rem;
+  }

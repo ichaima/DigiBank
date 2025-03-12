@@ -1,0 +1,73 @@
+<div class="settings-container">
+  <!-- Header -->
+  <div class="header">
+    <h1>Account Settings</h1>
+    <p>Manage your account settings and preferences here.</p>
+  </div>
+
+  <!-- Account Information -->
+  <div class="settings-section">
+    <h2>Account Information</h2>
+    <form class="settings-form">
+      <div class="form-group">
+        <label for="fullName">Full Name</label>
+        <input type="text" id="fullName" placeholder="Enter your full name" />
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="Enter your email" />
+      </div>
+      <div class="form-group">
+        <label for="phone">Phone Number</label>
+        <input type="tel" id="phone" placeholder="Enter your phone number" />
+      </div>
+      <button type="submit" class="btn-save">Save Changes</button>
+    </form>
+  </div>
+
+  <!-- Notification Preferences -->
+  <div class="settings-section">
+    <h2>Notification Preferences</h2>
+    <form class="settings-form">
+      <div class="form-group checkbox-group">
+        <label>
+          <input type="checkbox" id="emailNotifications" />
+          Email Notifications
+        </label>
+      </div>
+      <div class="form-group checkbox-group">
+        <label>
+          <input type="checkbox" id="smsNotifications" />
+          SMS Notifications
+        </label>
+      </div>
+      <button type="submit" class="btn-save">Save Preferences</button>
+    </form>
+  </div>
+
+  <!-- Security Settings -->
+  <div class="settings-section">
+    <h2>Security Settings</h2>
+    <form class="settings-form">
+      <div class="form-group">
+        <label for="currentPassword">Current Password</label>
+        <input type="password" id="currentPassword" placeholder="Enter your current password" />
+      </div>
+      <div class="form-group">
+        <label for="newPassword">New Password</label>
+        <input type="password" id="newPassword" placeholder="Enter your new password" />
+      </div>
+      <div class="form-group">
+        <label for="confirmPassword">Confirm New Password</label>
+        <input type="password" id="confirmPassword" placeholder="Confirm your new password" />
+      </div>
+      <button type="submit" class="btn-save">Change Password</button>
+    </form>
+  </div>
+
+  <!-- Logout -->
+  <div class="settings-section">
+    <h2>Logout</h2>
+    <button class="btn-logout">Logout</button>
+  </div>
+</div>

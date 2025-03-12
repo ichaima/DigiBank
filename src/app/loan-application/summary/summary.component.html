@@ -1,0 +1,76 @@
+<div class="summary-container">
+    <!-- Progress Container -->
+    <div class="progress-container">
+      <div class="progress-bar">
+        <div class="progress" style="width: 100%;"></div> <!-- 100% for Step 4 -->
+      </div>
+      <div class="progress-steps">
+        <div class="progress-step">1</div>
+        <div class="progress-step">2</div>
+        <div class="progress-step">3</div>
+        <div class="progress-step active">4</div>
+      </div>
+    </div>
+  
+    <!-- Header -->
+    <div class="header">
+      <h1>Application Summary</h1>
+      <p>Please review your application details before final submission.</p>
+    </div>
+  
+    <!-- Main Content -->
+    <div class="summary-content">
+      <!-- Personal Information -->
+      <div class="summary-section">
+        <h2>Personal Information</h2>
+        <div class="summary-details">
+          <p><strong>Full Name:</strong> {{ fullName }}</p>
+          <p><strong>National ID:</strong> {{ nationalId }}</p>
+          <p><strong>Address:</strong> {{ address }}</p>
+        </div>
+      </div>
+  
+      <!-- Employment & Financial Details -->
+      <div class="summary-section">
+        <h2>Employment & Financial Details</h2>
+        <div class="summary-details">
+          <p><strong>Employer:</strong> {{ employer }}</p>
+          <p><strong>Annual Income:</strong> {{ annualIncome }} TND</p>
+        </div>
+      </div>
+  
+      <!-- Loan Details -->
+      <div class="summary-section">
+        <h2>Loan Details</h2>
+        <div class="summary-details">
+          <p><strong>Loan Type:</strong> {{ loanType }}</p>
+          <p><strong>Interest Rate:</strong> {{ interestRate }}%</p>
+          <p><strong>Loan Amount:</strong> {{ loanAmount }} TND</p>
+        </div>
+      </div>
+  
+      <!-- Uploaded Documents -->
+      <div class="summary-section">
+        <h2>Uploaded Documents</h2>
+        <div class="summary-details">
+          <ul>
+            <li *ngFor="let document of uploadedDocuments">{{ document }}</li>
+          </ul>
+        </div>
+      </div>
+  
+      <!-- Terms & Conditions -->
+      <div class="terms-section">
+        <label>
+          <input type="checkbox" [(ngModel)]="agreeToTerms" name="agreeToTerms" required />
+          I have read and agree to the <a href="#">terms & conditions</a> and <a href="#">privacy policy</a>.
+        </label>
+      </div>
+  
+      <!-- Actions Container -->
+      <div class="actions-container">
+        <button type="button" class="btn-edit" (click)="goBackToEdit()">Back to Edit</button>
+        <button type="submit" class="btn-submit" (click)="onSubmit()" [disabled]="!agreeToTerms">Confirm & Submit</button>
+      </div>
+    </div>
+  </div>
