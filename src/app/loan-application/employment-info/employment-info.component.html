@@ -18,108 +18,136 @@
       <p>We need some details about your job to evaluate your loan eligibility. This step is quick and easy!</p>
     </div>
   
-    <!-- Main Content -->
-    <div class="employment-details-content">
-      <!-- Upload Section -->
-      <div class="upload-section">
-        <div class="upload-box">
-            <div class="bank-doc-illustration">
-                <img src="assets/img/employment-doc.png" alt="Bank Statement Illustration" />
-              </div>           
-          <h2>Upload Contract/Payslip</h2>
-          <p>Drag & drop your contract or payslip</p>
-          <button class="btn-upload">Upload Doc</button>
-          <button class="btn-upload">Take Picture</button>
-        </div>
+<!-- Main Content -->
+<div class="employment-details-content">
+  <!-- Upload Section -->
+  <div class="upload-section">
+    <div class="upload-box">
+      <div class="bank-doc-illustration">
+        <img src="assets/img/employment-doc.png" alt="Salary Slip Illustration" />
       </div>
-  
-      <!-- Employment Details Form -->
-      <form (ngSubmit)="onSubmit()" class="employment-details-form">
-        <div class="form-group">
-          <label for="employmentStatus">Employment Status</label>
-          <select id="employmentStatus" [(ngModel)]="employmentStatus" name="employmentStatus" required>
-            <option value="">Select status</option>
-            <option value="employed">Employed</option>
-            <option value="self-employed">Self-Employed</option>
-            <option value="unemployed">Unemployed</option>
-          </select>
-        </div>
-  
-        <div class="form-group">
-          <label for="companyName">Company Name</label>
-          <input
-            type="text"
-            id="companyName"
-            [(ngModel)]="companyName"
-            name="companyName"
-            placeholder="Enter your company name"
-            required
-          />
-        </div>
-  
-        <div class="form-group">
-          <label for="jobTitle">Job Title</label>
-          <input
-            type="text"
-            id="jobTitle"
-            [(ngModel)]="jobTitle"
-            name="jobTitle"
-            placeholder="Enter your job title"
-            required
-          />
-        </div>
-  
-        <div class="form-group">
-          <label for="yearsInJob">Years in Current Job</label>
-          <select id="yearsInJob" [(ngModel)]="yearsInJob" name="yearsInJob" required>
-            <option value="">Select years</option>
-            <option value="<1">Less Than A Year</option>
-            <option value="1-3">1-3 Years</option>
-            <option value="3-5">3-5 Years</option>
-            <option value="5+">5+ Years</option>
-          </select>
-        </div>
-  
-        <div class="form-group">
-          <label for="monthlyIncome">Monthly Income</label>
-          <input
-            type="number"
-            id="monthlyIncome"
-            [(ngModel)]="monthlyIncome"
-            name="monthlyIncome"
-            placeholder="00.0 TND"
-            required
-          />
-        </div>
-  
-        <div class="form-group">
-          <label for="otherIncome">Other Income Sources</label>
-          <select id="otherIncome" [(ngModel)]="otherIncome" name="otherIncome" required>
-            <option value="">Select source</option>
-            <option value="side-business">Side Business</option>
-            <option value="rental-income">Rental Income</option>
-            <option value="investments">Investments</option>
-            <option value="none">None</option>
-          </select>
-        </div>
-  
-        <!-- Secure Data Notice -->
-        <p class="secure-data-text">
-          Your data is securely encrypted and will only be used to process your loan application in compliance with banking regulations.
-        </p>
-  
-<!-- Navigation and Save as Draft -->
-<div class="actions-container">
-  
-  <!-- Save as Draft -->
-  <div class="save-draft">
-    
-    <button class="btn-save-draft">Save as Draft</button>
+      <h2>Upload Salary Slip</h2>
+      <p>Upload your latest salary slip for automatic filling</p>
+
+      <!-- Styled File Upload -->
+      <div class="file-upload-container">
+        <label for="payslipUpload" class="custom-file-upload">
+          <span class="upload-btn">Choose Salary Slip</span>
+          <span class="file-name">{{ selectedFileName || 'No file selected' }}</span>
+        </label>
+        <input
+          type="file"
+          id="payslipUpload"
+          accept="image/*,.pdf"
+          (change)="onFileSelected($event)"
+          required
+          #fileInput
+          [disabled]="isProcessing"
+        />
+      </div>
+
+      <!-- OCR Feedback -->
+      <div *ngIf="uploadSuccess" class="upload-success">
+        <span class="success-text">✅ Document uploaded</span>
+      </div>
+      <div *ngIf="ocrConfidence !== null && ocrConfidence < 80" class="upload-warning">
+        <span class="warning-text">⚠️ OCR confidence: {{ ocrConfidence }}%. Verify extracted data.</span>
+      </div>
+      <div *ngIf="ocrError" class="upload-error">
+        <span class="error-text">{{ ocrError }}</span>
+      </div>
+    </div>
   </div>
 
-  <!-- Navigation Buttons -->
-  <div class="navigation-buttons">
-    <button type="button" class="btn-previous" (click)="goBack()">Previous</button>
-    <button type="submit" class="btn-next">Next Step</button>
-  </div>
+  <!-- Employment Form -->
+  <form (ngSubmit)="onSubmit()" class="employment-details-form">
+    <!-- Employment Status -->
+    <div class="form-group">
+      <label for="employmentStatus">Employment Status</label>
+      <select
+        id="employmentStatus"
+        [(ngModel)]="formData.employmentStatus"
+        name="employmentStatus"
+        required
+      >
+        <option value="" disabled selected hidden>Select status</option>
+        <option value="employed">Employed</option>
+        <option value="self-employed">Self-Employed</option>
+        <option value="unemployed">Unemployed</option>
+      </select>
+    </div>
+
+    <!-- Auto-filled from OCR -->
+    <div class="form-group">
+      <label for="companyName">Company Name</label>
+      <input
+        type="text"
+        id="companyName"
+        [(ngModel)]="formData.companyName"
+        name="companyName"
+        placeholder="Extracted from payslip"
+        required
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="jobTitle">Job Title</label>
+      <input
+        type="text"
+        id="jobTitle"
+        [(ngModel)]="formData.jobTitle"
+        name="jobTitle"
+        placeholder="Extracted from payslip"
+        required
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="monthlyIncome">Monthly Income</label>
+      <input
+        type="number"
+        id="monthlyIncome"
+        [(ngModel)]="formData.monthlyIncome"
+        name="monthlyIncome"
+        placeholder="Extracted from payslip"
+        required
+        step="0.01"
+      />
+    </div>
+
+    <!-- Manual Fields -->
+    <div class="form-group">
+      <label for="yearsInJob">Years in Current Job*</label>
+      <select
+        id="yearsInJob"
+        [(ngModel)]="formData.yearsInJob"
+        name="yearsInJob"
+        required
+      >
+        <option value="" disabled selected hidden>Select years</option>
+        <option value="<1">Less Than 1 Year</option>
+        <option value="1-3">1-3 Years</option>
+        <option value="3-5">3-5 Years</option>
+        <option value="5+">5+ Years</option>
+      </select>
+    </div>
+
+    <!-- Secure Data Notice -->
+    <p class="secure-data-text">
+      Your data is securely encrypted and processed per banking regulations.
+    </p>
+
+    <!-- Actions -->
+    <div class="actions-container">
+      <button type="button" class="btn-save-draft" (click)="saveDraft()">
+        Save as Draft
+      </button>
+      <div class="navigation-buttons">
+        <button type="button" class="btn-previous" (click)="goBack()">Previous</button>
+        <button type="submit" class="btn-next" [disabled]="isProcessing || !isFormValid()">
+          Next Step
+        </button>
+      </div>
+    </div>
+  </form>
 </div>

@@ -1,15 +1,15 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
-import { RouterModule } from '@angular/router';
-import { FormsModule } from '@angular/forms'; 
 import { CommonModule } from '@angular/common';
-
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-applications',
-  imports: [FormsModule,CommonModule, RouterModule],
+  standalone: true, // Required for standalone components
+  imports: [CommonModule, FormsModule, RouterModule], // Now correctly placed
   templateUrl: './applications.component.html',
-  styleUrl: './applications.component.css'
+  styleUrls: ['./applications.component.css'], // Fix styleUrl -> styleUrls
 })
 export class ApplicationsComponent {
   constructor(private router: Router) {}

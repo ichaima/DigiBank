@@ -1,0 +1,37 @@
+<div class="dashboard-container">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h2>Dashboard</h2>
+    <ul>
+      <li>
+        <a routerLink="/bankagent-dashboard" routerLinkActive="active">
+          <i class="fas fa-home"></i>
+          <span>Overview</span>
+        </a>
+      </li>
+      <li>
+        <a routerLink="/bankagent-dashboard/applications" routerLinkActive="active">
+          <i class="fas fa-file-alt"></i>
+          <span>Applications</span>
+        </a>
+      </li>
+      <li>
+        <a routerLink="/bankagent-dashboard/archive" routerLinkActive="active">
+          <i class="fas fa-archive"></i>
+          <span>Archive</span>
+        </a>
+      </li>
+      <li>
+        <a routerLink="/bankagent-dashboard/reports" routerLinkActive="active">
+          <i class="fas fa-chart-line"></i>
+          <span>Reports</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <router-outlet></router-outlet>
+  </div>
+</div>

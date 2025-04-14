@@ -18,105 +18,151 @@
     <p>Fill in your details or upload your ID card for automatic extraction.</p>
   </div>
 
-  <!-- Main Content -->
-  <div class="personal-info-content">
-    <!-- ID Card Upload Section -->
-    <div class="upload-section">
-      <div class="upload-box">
-        <div class="id-card-illustration">
-          <img src="assets/img/id-card.png" alt="ID Card Illustration" />
-        </div>
-        <h2>Drag & Drop Your ID</h2>
-        <p>Upload your ID card or take a picture.</p>
-        <button class="btn-upload">Upload ID</button>
-        <button class="btn-upload">Take Picture</button>
-      </div>
+<!-- Main Content -->
+<div class="personal-info-content">
+<!-- ID Card Upload Section -->
+<div class="upload-section">
+  <div class="upload-box">
+    <div class="id-card-illustration">
+      <img src="assets/img/id-card.png" alt="ID Card Illustration" />
+    </div>
+    <h2>Drag & Drop Your ID</h2>
+    <p>Upload your ID card or take a picture.</p>
+
+    <!-- Styled Upload ID Section -->
+    <div class="file-upload-container">
+      <label for="idCardUpload" class="custom-file-upload">
+        <span class="upload-btn">Choose ID Image</span>
+        <span class="file-name">{{ selectedFileName || 'No file selected' }}</span>
+      </label>
+      <input
+        type="file"
+        id="idCardUpload"
+        accept="image/*"
+        (change)="onFileSelected($event)"
+        required
+        #fileInput
+        [disabled]="isProcessing"
+      />
     </div>
 
-    <!-- Form -->
-    <form (ngSubmit)="onSubmit()" class="personal-info-form">
-      <div class="form-group">
-        <label for="fullName">Full Name</label>
-        <input
-          type="text"
-          id="fullName"
-          [(ngModel)]="fullName"
-          name="fullName"
-          placeholder="Enter your full name"
-          required
-        />
-      </div>
-      <div class="form-group">
-        <label for="dob">Date of Birth</label>
-        <input
-          type="text"
-          id="dob"
-          [(ngModel)]="dob"
-          name="dob"
-          placeholder="mm/dd/yyyy"
-          required
-        />
-      </div>
-      <div class="form-group">
-        <label for="nationalId">National ID Number</label>
-        <input
-          type="text"
-          id="nationalId"
-          [(ngModel)]="nationalId"
-          name="nationalId"
-          placeholder="Enter your ID Number"
-          required
-        />
-      </div>
-      <div class="form-group">
-        <label for="address">Residential Address</label>
-        <input
-          type="text"
-          id="address"
-          [(ngModel)]="address"
-          name="address"
-          placeholder="Enter your address"
-          required
-        />
-      </div>
-      <div class="form-group">
-        <label for="maritalStatus">Marital Status</label>
-        <select id="maritalStatus" [(ngModel)]="maritalStatus" name="maritalStatus" required>
-          <option value="">Select status</option>
-          <option value="single">Single</option>
-          <option value="married">Married</option>
-          <option value="divorced">Divorced</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="currentJob">Current Job</label>
-        <input
-          type="text"
-          id="currentJob"
-          [(ngModel)]="currentJob"
-          name="currentJob"
-          placeholder="Enter your current Job"
-          required
-        />
-      </div>
-<!-- Secure Data Notice -->
-<p class="secure-data-text">
-  Your data is securely encrypted and will only be used to process your loan application in compliance with banking regulations.
-</p>
-
-
-<!-- Navigation and Save as Draft -->
-<div class="actions-container">
-  
-  <!-- Save as Draft -->
-  <div class="save-draft">
+    <!-- ID Upload Status -->
+    <div *ngIf="uploadSuccess" class="upload-success">
+      <span class="success-text">✅ ID successfully uploaded</span>
+    </div>
+    <div *ngIf="ocrConfidence !== null && ocrConfidence < 80" class="upload-warning">
+      <span class="warning-text">⚠️ OCR confidence: {{ ocrConfidence }}%. Please verify extracted details manually.</span>
+    </div>
     
-    <button class="btn-save-draft">Save as Draft</button>
-  </div>
 
-  <!-- Navigation Buttons -->
-  <div class="navigation-buttons">
-    <button type="button" class="btn-previous" (click)="goBack()">Previous</button>
-    <button type="submit" class="btn-next">Next Step</button>
   </div>
+</div>
+
+
+
+  <!-- Form -->
+  <form (ngSubmit)="onSubmit()" class="personal-info-form">
+    <div class="form-group">
+      <label for="fullName">Full Name</label>
+      <input
+        type="text"
+        id="fullName"
+        [(ngModel)]="formData.fullName"
+        name="fullName"
+        placeholder="Enter your full name"
+        required
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="dob">Date of Birth</label>
+      <input
+        type="text"
+        id="dob"
+        [(ngModel)]="formData.dob"
+        name="dob"
+        placeholder="mm/dd/yyyy"
+        required
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="nationalId">National ID Number</label>
+      <input
+        type="text"
+        id="nationalId"
+        [(ngModel)]="formData.nationalId"
+        name="nationalId"
+        placeholder="Enter your ID Number"
+        required
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="address">Residential Address</label>
+      <input
+        type="text"
+        id="address"
+        [(ngModel)]="formData.address"
+        name="address"
+        placeholder="Enter your address"
+        required
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="maritalStatus">Marital Status</label>
+      <select
+        id="maritalStatus"
+        [(ngModel)]="formData.maritalStatus"
+        name="maritalStatus"
+        required
+      >
+        <option value="" disabled selected hidden>Select status</option>
+        <option value="single">Single</option>
+        <option value="married">Married</option>
+        <option value="divorced">Divorced</option>
+        <option value="widowed">Widowed</option>
+
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="currentJob">Current Job</label>
+      <input
+        type="text"
+        id="currentJob"
+        [(ngModel)]="formData.currentJob"
+        name="currentJob"
+        placeholder="Enter your current Job"
+        required
+      />
+    </div>
+
+    <!-- Secure Data Notice -->
+    <p class="secure-data-text">
+      Your data is securely encrypted and will only be used to process your loan application in compliance with banking regulations.
+    </p>
+
+    <!-- Navigation and Save as Draft -->
+    <div class="actions-container">
+      <!-- Save as Draft -->
+      <div class="save-draft">
+        <button class="btn-save-draft">Save as Draft</button>
+      </div>
+
+      <!-- Navigation Buttons -->
+      <div class="navigation-buttons">
+        <button type="button" class="btn-previous" (click)="goBack()">Previous</button>
+        <!-- Disable the Next button if the ID card image is not uploaded -->
+        <button
+          type="submit"
+          class="btn-next"
+          [disabled]="!formData.idCardImage || isProcessing"
+        >
+          Next Step
+        </button>
+      </div>
+    </div>
+  </form>
 </div>

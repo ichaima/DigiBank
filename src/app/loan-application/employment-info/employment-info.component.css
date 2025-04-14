@@ -8,7 +8,7 @@
     background-color: #f5f5f5;
     font-family: 'Arial', sans-serif;
     padding: 2rem;
-    padding-bottom: 120px; /* Adjust based on your footer height */
+    padding-bottom: 120px; 
   }
   
   /* Progress Container */
@@ -154,6 +154,54 @@
   .btn-upload:hover {
     background-color: #0a1f3d;
   }
+  /* File Upload Styling */
+.file-upload-container {
+  position: relative;
+  margin: 1rem auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.custom-file-upload {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background-color: #102C57;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.custom-file-upload:hover {
+  background-color: #0a1f3d;
+}
+
+.file-name {
+  font-size: 0.9rem;
+  color: #fff;
+}
+
+input[type="file"] {
+  display: none;
+}
+
+/* Upload Feedback */
+.upload-success, .upload-warning {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.success-text {
+  color: #22c55e; /* green */
+}
+
+.warning-text {
+  color: #f59e0b; /* amber */
+}
   
   /* Form */
   .employment-details-form {

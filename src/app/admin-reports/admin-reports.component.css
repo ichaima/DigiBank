@@ -1,0 +1,69 @@
+/* General Styles */
+.reports-section {
+    padding: 2rem;
+    background-color: #fff;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    font-family: 'Arial', sans-serif;
+  }
+  
+  .reports-section h1 {
+    font-size: 2rem;
+    color: #102C57;
+    margin-bottom: 1.5rem;
+    font-family: 'ADLaM Display', sans-serif;
+  }
+  
+  /* Reports Table */
+  .reports-table {
+    overflow-x: auto;
+  }
+  
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  
+  th, td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+  }
+  
+  th {
+    background-color: #f8f9fa;
+    font-weight: bold;
+  }
+  
+  .status-badge {
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    text-transform: uppercase;
+  }
+  
+  .status-badge.pending {
+    background-color: rgba(240, 179, 33, 0.1);
+    color: #92400E;
+  }
+  
+  .status-badge.resolved {
+    background-color: rgba(6, 95, 70, 0.1);
+    color: #065F46;
+  }
+  
+  .btn-view {
+    padding: 0.5rem 1rem;
+    background-color: #102C57;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+  
+  .btn-view:hover {
+    background-color: #0a1f3d;
+  }

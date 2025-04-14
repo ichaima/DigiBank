@@ -1,0 +1,57 @@
+<div class="admin-overview">
+    <!-- Header -->
+    <div class="header">
+      <h1>Welcome Back, Admin!</h1>
+      <button class="notification-btn" (click)="viewReports()">
+        <i class="fas fa-bell"></i>
+        <span class="notification-count">3</span> <!-- Dynamic count -->
+      </button>
+    </div>
+  
+    <!-- Key Metrics -->
+    <div class="key-metrics">
+      <div class="metric-card">
+        <h3>Total Applications</h3>
+        <p class="value">5,684</p>
+        <p class="subtext">Monthly Overview</p>
+      </div>
+      <div class="metric-card">
+        <h3>Pending Applications</h3>
+        <p class="value">128</p>
+        <p class="subtext">Regular Review</p>
+      </div>
+      <div class="metric-card">
+        <h3>Active Users</h3>
+        <p class="value">2,350</p>
+        <p class="subtext">Customers & Agents</p>
+      </div>
+      <div class="metric-card">
+        <h3>Average Loan Approval Time</h3>
+        <p class="value">48h</p>
+        <p class="subtext">Monthly Overview</p>
+      </div>
+      <div class="metric-card">
+        <h3>Fraud Alerts</h3>
+        <p class="value">15</p>
+        <p class="subtext">Regular Investigation</p>
+      </div>
+    </div>
+  
+    <!-- Loan Approval vs. Rejection Graph -->
+    <div class="graph-section">
+      <h2>Loan Approval vs. Rejection</h2>
+      <div class="graph-placeholder">
+        <!-- Placeholder for Loan Approval vs. Rejection Graph -->
+        <img src="assets/approval-rejection-graph.png" alt="Loan Approval vs. Rejection Graph">
+      </div>
+    </div>
+  
+    <!-- Agent Performance Analytics -->
+    <div class="graph-section">
+      <h2>Agent Performance Analytics</h2>
+      <div class="graph-placeholder">
+        <!-- Placeholder for Agent Performance Graph -->
+        <img src="assets/agent-performance-graph.png" alt="Agent Performance Graph">
+      </div>
+    </div>
+  </div>

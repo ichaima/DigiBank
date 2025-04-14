@@ -3,10 +3,11 @@ import { Router } from '@angular/router';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms'; 
 import { AuthService } from '../../services/auth.service';
+import { CommonModule } from '@angular/common'; 
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterModule],
+  imports: [FormsModule,CommonModule, RouterModule],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css'
 })
@@ -14,16 +15,36 @@ export class LoginComponent {
   email: string = '';
   password: string = '';
   isLoading: boolean = false;
-
+  errorMessage: string | null = null;
 
   constructor(private authService: AuthService, private router: Router) {}
 
   login() {
-    this.isLoading = true; // Show loading spinner
-    setTimeout(() => {
-      this.authService.login('fake-jwt-token');
-      this.router.navigate(['/apply']);
-      this.isLoading = false; // Hide loading spinner
-    }, 2000); // Simulate a 2-second delay
+    this.errorMessage = null;
+    this.isLoading = true;
+    
+    this.authService.login(this.email, this.password).subscribe({
+      next: (response: any) => {
+        this.isLoading = false;
+        
+        // Check all possible conditions for loan application continuation
+        const shouldContinueLoan = 
+          response?.shouldContinueLoan ||
+          response?.isLoanApplication || 
+          sessionStorage.getItem('selectedOffer');
+        
+        if (shouldContinueLoan && !response?.saveError) {
+          this.router.navigate(['/loan-application/personal-info']);
+        } else {
+          this.router.navigate(['/user-dashboard']);
+        }
+      },
+      error: (error) => {
+        this.isLoading = false;
+        this.errorMessage = 'Login failed. Please check your credentials.';
+        console.error('Login error:', error);
+        this.router.navigate(['/user-dashboard']);
+      }
+    });
   }
-}
+} 

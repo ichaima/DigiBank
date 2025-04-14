@@ -1,0 +1,37 @@
+<div class="applications-section">
+  <h1>Loan Applications</h1>
+
+  <!-- Filter Options -->
+  <div class="filter-options">
+    <button class="filter-btn active">All Applications</button>
+    <button class="filter-btn">Pending</button>
+    <button class="filter-btn">Approved</button>
+    <button class="filter-btn">Rejected</button>
+  </div>
+
+  <!-- Applications Table -->
+  <div class="applications-table">
+    <table>
+      <thead>
+        <tr>
+          <th>Applicant</th>
+          <th>Amount</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let app of applications">
+          <td>{{ app.applicant }}</td>
+          <td>{{ app.amount }}</td>
+          <td>{{ app.date }}</td>
+          <td><span class="status-badge" [ngClass]="app.status">{{ app.status }}</span></td>
+          <td>
+            <button class="btn-view" (click)="viewApplication(app.id)">View</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

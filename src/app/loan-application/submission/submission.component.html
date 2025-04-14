@@ -1,38 +1,75 @@
 <div class="submission-success-container">
-  <!-- Success Icon -->
-  <div class="success-icon">
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Processing your submission...</p>
+  </div>
+
+  <!-- Success Content -->
+  <div *ngIf="!isLoading" class="success-content">
+    <!-- Centered Success Icon -->
+    <div class="success-icon">
       <img src="assets/img/submitted.png" alt="Success" />
-  </div>
-  
-  <!-- Header -->
-  <div class="header">
-    <h1>Your Application Has Been Submitted Successfully!</h1>
-    <p>Thank you for applying for a loan with us. Our team is reviewing your request, and you will receive an update shortly.</p>
-  </div>
+    </div>
+    
+    <!-- Header -->
+    <div class="header">
+      <h1>Your Application Has Been Submitted Successfully!</h1>
+      <p>
+        Thank you for applying for a loan with us, 
+        <strong>{{ submissionData.applicantInfo.name }}</strong>.
+        Our team is reviewing your request, and you will receive an update shortly.
+      </p>
+    </div>
 
-  <!-- Reference Details -->
-  <div class="reference-details">
-    <p><strong>Reference Number:</strong> #123456</p>
-    <p><strong>Submission Date:</strong> Jan 15, 2025</p>
-    <p><strong>Estimated Processing Time:</strong> 48-72 hours</p>
-  </div>
+    <!-- Reference Details -->
+    <div class="reference-details">
+      <p><strong>Reference Number:</strong> {{ submissionData.referenceNumber }}</p>
+      <p><strong>Submission Date:</strong> {{ formattedDate }}</p>
+      <p>
+        <strong>Loan Amount:</strong> 
+        <span *ngIf="submissionData.loanDetails.amount > 0; else noAmount">
+          {{ submissionData.loanDetails.amount | currency:'TND':'symbol':'1.3-3' }}
+        </span>
+        <ng-template #noAmount>Processing...</ng-template>
+      </p>
+      <p><strong>Term:</strong> 
+        {{ submissionData.loanDetails.term > 0 ? 
+           (submissionData.loanDetails.term + ' months') : 
+           'Processing...' }}
+      </p>
+      <p><strong>Estimated Processing Time:</strong> 48-72 hours</p>
+    </div>
 
-  <!-- Next Steps -->
-  <div class="next-steps">
-    <h2>Next Steps:</h2>
-    <ul>
-      <li><img src="assets/img/notif.png" alt="Notify" class="step-icon"> We’ll notify you once your application has been reviewed.</li>
-      <li><img src="assets/img/track.png" alt="Dashboard" class="step-icon"> Track your application status in your dashboard.</li>
-    </ul>
-  </div>
+    <!-- Next Steps -->
+    <div class="next-steps">
+      <h2>Next Steps:</h2>
+      <ul>
+        <li>
+          <img src="assets/img/notif.png" alt="Notify" class="step-icon">
+          We'll notify you via email once your application has been reviewed.
+        </li>
+        <li>
+          <img src="assets/img/track.png" alt="Dashboard" class="step-icon">
+          Track your application status in your dashboard.
+        </li>
+        <li>
+          <img src="assets/img/docs.png" alt="Documents" class="step-icon">
+          Keep your documents ready for verification.
+        </li>
+      </ul>
+    </div>
 
     <!-- Actions Container -->
     <div class="actions-container">
       <button class="btn-dashboard" (click)="goToDashboard()">
-        <img src="assets/img/dashboard-icon.png" alt="Dashboard" class="button-icon"> Go to Dashboard
+        <img src="assets/img/dashboard-icon.png" alt="Dashboard" class="button-icon">
+        Go to Dashboard
       </button>
       <button class="btn-download" (click)="downloadSummary()">
-        <img src="assets/img/download-icon.png" alt="Download" class="button-icon"> Download Summary
+        <img src="assets/img/download-icon.png" alt="Download" class="button-icon">
+        Download Summary
       </button>
     </div>
+  </div>
 </div>

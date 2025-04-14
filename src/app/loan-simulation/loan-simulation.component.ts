@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
-import { Router } from '@angular/router'; // Import Router
+import { Router } from '@angular/router'; 
 import { FormsModule } from '@angular/forms';
+import { LoanSimulationService } from '../services/loan-simulation.service';
 import { CommonModule } from '@angular/common';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
@@ -13,32 +14,78 @@ import { FooterComponent } from '../footer/footer.component';
   styleUrls: ['./loan-simulation.component.css']
 })
 export class LoanSimulationComponent {
-  loanAmount: number = 25000;  // Default loan amount
-  repaymentPeriod: string = '6';  // Default repayment period (6 months)
-  monthlyIncome: number | null = null;  // Default monthly income is null
-  purchasePurpose: string = '';  // Free-text input for purchase purpose
-  insurance: string = 'no';  // Insurance (yes/no)
+  loanAmount: number | null = null;
+  repaymentPeriod: number | null = null;
+  monthlyIncome: number | null = null;
+  purchasePurpose: string = '';
+  insurance: string = '';
 
-  constructor(private router: Router) {}
+  constructor(
+    private router: Router,
+    private loanSimulationService: LoanSimulationService
+  ) {}
 
-  // Update loan amount when the slider changes
-  updateLoanAmount(event: Event) {
+  updateField(field: keyof LoanSimulationComponent, event: Event) {
     const target = event.target as HTMLInputElement;
-    this.loanAmount = parseInt(target.value, 10);
-  }
+    const value = target.value.trim();
 
-  // Update loan amount manually
+    if (field === 'loanAmount' || field === 'monthlyIncome' || field === 'repaymentPeriod') {
+      const numericValue = parseInt(value, 10);
+      (this as any)[field] = !isNaN(numericValue) ? numericValue : null;
+    } else {
+      (this as any)[field] = value;
+    }
+    console.log(` Updated ${field}:`, (this as any)[field]);
+  }
   updateLoanAmountManual(event: Event) {
     const target = event.target as HTMLInputElement;
-    this.loanAmount = parseInt(target.value, 10);
+    const value = parseInt(target.value, 10);
+    this.loanAmount = !isNaN(value) ? value : null;
+    console.log(' Manual Loan Amount Updated:', this.loanAmount);
   }
+  
+  updateLoanAmount(event: Event) {
+    const target = event.target as HTMLInputElement;
+    const value = parseInt(target.value, 10);
+    this.loanAmount = !isNaN(value) ? value : null;
+    console.log(' Slider Loan Amount Updated:', this.loanAmount);
+  }
+  
 
-  // Navigate to Offers Page
   goToOffers() {
-    this.router.navigate(['/offers']);
+    if (!this.loanAmount || !this.repaymentPeriod || !this.monthlyIncome || !this.purchasePurpose || !this.insurance) {
+      alert('Please fill out all fields before proceeding.');
+      return;
+    }
+
+    const loanDetails = {
+      loanAmount: this.loanAmount,
+      repaymentPeriod: this.repaymentPeriod,
+      monthlyIncome: this.monthlyIncome,
+      purchasePurpose: this.purchasePurpose,
+      insurance: this.insurance
+    };
+  
+    console.log("📤 Submitting loan details:", loanDetails);
+  
+    // ✅ Make sure we store it properly
+    localStorage.setItem('loanDetails', JSON.stringify(loanDetails));
+  
+    this.loanSimulationService.simulateLoan(loanDetails).subscribe(
+      (response) => {
+        console.log("✅ Loan simulation response:", response);
+  
+        // ✅ Double-check if localStorage has correct data
+        console.log("📌 Stored in localStorage:", localStorage.getItem('loanDetails'));
+  
+        this.router.navigate(['/offers']); // Redirect to Offers page
+      },
+      (error) => {
+        console.error("❌ Loan simulation error:", error);
+      }
+    );
   }
 
-  // Navigate to Homepage
   goToHome() {
     this.router.navigate(['/']);
   }

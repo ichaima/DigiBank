@@ -154,7 +154,65 @@
   .btn-upload:hover {
     background-color: #0a1f3d;
   }
+  .file-upload-container {
+    position: relative;
+    margin: 1rem auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
   
+  .custom-file-upload {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1.5rem;
+    background-color: #102C57;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  
+  .custom-file-upload:hover {
+    background-color: #0a1f3d;
+  }
+  
+  .upload-btn {
+    font-size: 0.9rem;
+  }
+  
+  .file-name {
+    font-size: 0.9rem;
+    color: #fff;
+  }
+  
+  input[type="file"] {
+    display: none;
+  }
+  
+
+/* OCR Feedback Styles */
+.upload-success,
+.upload-warning,
+.upload-error {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.success-text {
+  color: #28a745;
+}
+
+.warning-text {
+  color: #ffc107;
+}
+
+.error-text {
+  color: #dc3545;
+}
+
   /* Form */
   .financial-details-form {
     flex: 1;

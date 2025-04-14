@@ -1,0 +1,23 @@
+<div class="archive-section">
+    <h1>Archived Applications</h1>
+    <div class="archive-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Applicant</th>
+            <th>Amount</th>
+            <th>Date</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let app of archivedApplications">
+            <td>{{ app.applicant }}</td>
+            <td>{{ app.amount }}</td>
+            <td>{{ app.date }}</td>
+            <td><span class="status-badge" [ngClass]="app.status">{{ app.status }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>

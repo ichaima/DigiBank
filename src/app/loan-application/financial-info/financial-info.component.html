@@ -20,27 +20,53 @@
   
     <!-- Main Content -->
     <div class="financial-details-content">
-      <!-- Upload Section -->
       <div class="upload-section">
         <div class="upload-box">
-            <div class="bank-doc-illustration">
-                <img src="assets/img/bank-doc.png" alt="Bank Statement Illustration" />
-              </div> 
+          <div class="bank-doc-illustration">
+            <img src="assets/img/bank-doc.png" alt="Bank Statement Illustration" />
+          </div>
           <h2>Upload Bank Statements</h2>
-          <p>Drag & drop your bank statements</p>
-          <button class="btn-upload">Upload Doc</button>
-          <button class="btn-upload">Take Picture</button>
+          <p>Upload your latest bank statement for automatic filling</p>
+      
+          <!-- Styled File Upload -->
+          <div class="file-upload-container">
+            <label for="bankStatementUpload" class="custom-file-upload">
+              <span class="upload-btn">Choose Bank Statement</span>
+              <span class="file-name">{{ selectedFileName || 'No file selected' }}</span>
+            </label>
+            <input
+              type="file"
+              id="bankStatementUpload"
+              accept="image/*,.pdf"
+              (change)="onFileSelected($event)"
+              required
+              #fileInput
+              [disabled]="isProcessing"
+            />
+          </div>
+      
+          <!-- OCR Feedback -->
+          <div *ngIf="uploadSuccess" class="upload-success">
+            <span class="success-text">✅ Document uploaded</span>
+          </div>
+          <div *ngIf="ocrConfidence !== null && ocrConfidence < 80" class="upload-warning">
+            <span class="warning-text">⚠️ OCR confidence: {{ ocrConfidence }}%. Verify extracted data.</span>
+          </div>
+          <div *ngIf="ocrError" class="upload-error">
+            <span class="error-text">{{ ocrError }}</span>
+          </div>
         </div>
       </div>
+      
   
       <!-- Financial Details Form -->
-      <form (ngSubmit)="onSubmit()" class="financial-details-form">
+      <form name="financialForm" #financialForm="ngForm" (ngSubmit)="onSubmit()" class="financial-details-form">
         <div class="form-group">
           <label for="primaryBank">Primary Bank</label>
           <input
             type="text"
             id="primaryBank"
-            [(ngModel)]="primaryBank"
+            [(ngModel)]="formData.primaryBank"
             name="primaryBank"
             placeholder="Enter Bank Name"
             required
@@ -52,7 +78,7 @@
           <input
             type="text"
             id="bankAccount"
-            [(ngModel)]="bankAccount"
+            [(ngModel)]="formData.bankAccount"
             name="bankAccount"
             placeholder="*******************************"
             required
@@ -64,7 +90,7 @@
           <input
             type="number"
             id="monthlyExpenses"
-            [(ngModel)]="monthlyExpenses"
+            [(ngModel)]="formData.monthlyExpenses"
             name="monthlyExpenses"
             placeholder="00.0 TND"
             required
@@ -73,7 +99,7 @@
   
         <div class="form-group">
           <label for="existingLoans">Existing Loans</label>
-          <select id="existingLoans" [(ngModel)]="existingLoans" name="existingLoans" required>
+          <select id="existingLoans" [(ngModel)]="formData.existingLoans" name="existingLoans" required>
             <option value="">Select</option>
             <option value="yes">Yes</option>
             <option value="no">No</option>
@@ -85,7 +111,7 @@
           <input
             type="text"
             id="otherLiabilities"
-            [(ngModel)]="otherLiabilities"
+            [(ngModel)]="formData.otherLiabilities"
             name="otherLiabilities"
             placeholder="Optional"
           />
@@ -96,7 +122,7 @@
           <input
             type="number"
             id="monthlyIncome"
-            [(ngModel)]="monthlyIncome"
+            [(ngModel)]="formData.monthlyIncome"
             name="monthlyIncome"
             placeholder="00.0 TND"
             required
@@ -108,18 +134,17 @@
           Your data is securely encrypted and will only be used to process your loan application in compliance with banking regulations.
         </p>
   
-<!-- Navigation and Save as Draft -->
-<div class="actions-container">
-  
-  <!-- Save as Draft -->
-  <div class="save-draft">
-    
-    <button class="btn-save-draft">Save as Draft</button>
-  </div>
-
-  <!-- Navigation Buttons -->
-  <div class="navigation-buttons">
-    <button type="button" class="btn-previous" (click)="goBack()">Previous</button>
-    <button type="submit" class="btn-next">Next Step</button>
-  </div>
+    <!-- Actions -->
+    <div class="actions-container">
+      <button type="button" class="btn-save-draft" (click)="saveDraft()">
+        Save as Draft
+      </button>
+      <div class="navigation-buttons">
+        <button type="button" class="btn-previous" (click)="goBack()">Previous</button>
+        <button type="submit" class="btn-next" [disabled]="isProcessing || !isFormValid()">
+          Next Step
+        </button>
+      </div>
+    </div>
+  </form>
 </div>

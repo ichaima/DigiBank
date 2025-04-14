@@ -37,6 +37,7 @@
             placeholder="Enter Amount"
             [(ngModel)]="loanAmount"
             (input)="updateLoanAmountManual($event)"
+            required
           />
           <span>TD</span>
         </div>
@@ -44,7 +45,7 @@
           <input
             type="range"
             min="1000"
-            max="50000"
+            max="20000"
             [value]="loanAmount"
             class="slider"
             id="loanAmount"
@@ -52,7 +53,7 @@
           />
           <div class="slider-labels">
             <span>1,000 TD</span>
-            <span>50,000 TD</span>
+            <span>20,000 TD</span>
           </div>
         </div>
       </div>
@@ -65,6 +66,7 @@
             type="text"
             placeholder="Describe your purchase"
             [(ngModel)]="purchasePurpose"
+            required
           />
         </div>
       </div>
@@ -73,7 +75,7 @@
       <div class="repayment-period">
         <h2>Preferred Repayment Period</h2>
         <div class="input-container">
-          <select [(ngModel)]="repaymentPeriod">
+          <select [(ngModel)]="repaymentPeriod" required>
             <option value="6">6 months</option>
             <option value="12">1 year</option>
             <option value="24">2 years</option>
@@ -91,6 +93,7 @@
             type="number"
             placeholder="Enter Amount"
             [(ngModel)]="monthlyIncome"
+            required
           />
           <span>TD</span>
         </div>
