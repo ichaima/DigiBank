@@ -1,150 +1,159 @@
 <div class="financial-details-container">
-    <!-- Progress Container -->
-    <div class="progress-container">
-      <div class="progress-bar">
-        <div class="progress" style="width: 75%;"></div> <!-- 75% for Step 3 -->
-      </div>
-      <div class="progress-steps">
-        <div class="progress-step">1</div>
-        <div class="progress-step">2</div>
-        <div class="progress-step active">3</div>
-        <div class="progress-step">4</div>
+  <!-- Progress Container -->
+  <div class="progress-container">
+    <div class="progress-bar">
+      <div class="progress" style="width: 75%;"></div> <!-- 75% for Step 3 -->
+    </div>
+    <div class="progress-steps">
+      <div class="progress-step">1</div>
+      <div class="progress-step">2</div>
+      <div class="progress-step active">3</div>
+      <div class="progress-step">4</div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Let's Understand Your Financial Situation</h1>
+    <p>To ensure a tailored loan offer, we need a few details about your finances. Don't worry, this is quick and secure!</p>
+  </div>
+
+  <!-- Main Content -->
+  <div class="financial-details-content">
+    <!-- Upload Section -->
+    <div class="upload-section">
+      <div class="upload-box">
+        <div class="bank-doc-illustration">
+          <img src="assets/img/bank-doc.png" alt="Bank Statement Illustration" />
+        </div>
+        <h2>Upload Bank Statements</h2>
+        <p>Upload your latest bank statement for automatic filling</p>
+
+        <!-- Styled File Upload -->
+        <div class="file-upload-container">
+          <label for="bankStatementUpload" class="custom-file-upload">
+            <span class="upload-btn">Choose Bank Statement</span>
+            <span class="file-name">{{ selectedFileName || 'No file selected' }}</span>
+          </label>
+          <input
+            type="file"
+            id="bankStatementUpload"
+            accept="image/*,.pdf"
+            (change)="onFileSelected($event)"
+            required
+            [disabled]="isProcessing"
+          />
+        </div>
+
+        <!-- OCR Feedback -->
+        <div *ngIf="uploadSuccess" class="upload-success">
+          <span class="success-text">✅ Document uploaded</span>
+        </div>
+        <div *ngIf="ocrConfidence !== null && ocrConfidence < 80" class="upload-warning">
+          <span class="warning-text">⚠️ OCR confidence: {{ ocrConfidence }}%. Verify extracted data.</span>
+        </div>
+        <div *ngIf="ocrError" class="upload-error">
+          <span class="error-text">{{ ocrError }}</span>
+        </div>
+        <div *ngIf="isProcessing" class="processing">
+          <span>Processing document...</span>
+        </div>
       </div>
     </div>
-  
-    <!-- Header -->
-    <div class="header">
-      <h1>Let’s Understand Your Financial Situation</h1>
-      <p>To ensure a tailored loan offer, we need a few details about your finances. Don’t worry, this is quick and secure!</p>
-    </div>
-  
-    <!-- Main Content -->
-    <div class="financial-details-content">
-      <div class="upload-section">
-        <div class="upload-box">
-          <div class="bank-doc-illustration">
-            <img src="assets/img/bank-doc.png" alt="Bank Statement Illustration" />
-          </div>
-          <h2>Upload Bank Statements</h2>
-          <p>Upload your latest bank statement for automatic filling</p>
-      
-          <!-- Styled File Upload -->
-          <div class="file-upload-container">
-            <label for="bankStatementUpload" class="custom-file-upload">
-              <span class="upload-btn">Choose Bank Statement</span>
-              <span class="file-name">{{ selectedFileName || 'No file selected' }}</span>
-            </label>
-            <input
-              type="file"
-              id="bankStatementUpload"
-              accept="image/*,.pdf"
-              (change)="onFileSelected($event)"
-              required
-              #fileInput
-              [disabled]="isProcessing"
-            />
-          </div>
-      
-          <!-- OCR Feedback -->
-          <div *ngIf="uploadSuccess" class="upload-success">
-            <span class="success-text">✅ Document uploaded</span>
-          </div>
-          <div *ngIf="ocrConfidence !== null && ocrConfidence < 80" class="upload-warning">
-            <span class="warning-text">⚠️ OCR confidence: {{ ocrConfidence }}%. Verify extracted data.</span>
-          </div>
-          <div *ngIf="ocrError" class="upload-error">
-            <span class="error-text">{{ ocrError }}</span>
-          </div>
+
+    <!-- Financial Details Form -->
+    <form [formGroup]="financialInfoForm" class="financial-details-form">
+      <div class="form-group">
+        <label for="primaryBank">Primary Bank</label>
+        <input
+          type="text"
+          id="primaryBank"
+          formControlName="primaryBank"
+          placeholder="Enter Bank Name"
+          required
+        />
+        <div *ngIf="financialInfoForm.get('primaryBank')?.touched && financialInfoForm.get('primaryBank')?.invalid" class="error-message">
+          Primary Bank is required
         </div>
       </div>
-      
-  
-      <!-- Financial Details Form -->
-      <form name="financialForm" #financialForm="ngForm" (ngSubmit)="onSubmit()" class="financial-details-form">
-        <div class="form-group">
-          <label for="primaryBank">Primary Bank</label>
-          <input
-            type="text"
-            id="primaryBank"
-            [(ngModel)]="formData.primaryBank"
-            name="primaryBank"
-            placeholder="Enter Bank Name"
-            required
-          />
+
+      <div class="form-group">
+        <label for="bankAccount">Bank Account</label>
+        <input
+          type="text"
+          id="bankAccount"
+          formControlName="bankAccount"
+          placeholder="*******************************"
+          required
+        />
+        <div *ngIf="financialInfoForm.get('bankAccount')?.touched && financialInfoForm.get('bankAccount')?.invalid" class="error-message">
+          Bank Account is required
         </div>
-  
-        <div class="form-group">
-          <label for="bankAccount">Bank Account</label>
-          <input
-            type="text"
-            id="bankAccount"
-            [(ngModel)]="formData.bankAccount"
-            name="bankAccount"
-            placeholder="*******************************"
-            required
-          />
+      </div>
+
+      <div class="form-group">
+        <label for="monthlyExpenses">Monthly Expenses</label>
+        <input
+          type="number"
+          id="monthlyExpenses"
+          formControlName="monthlyExpenses"
+          placeholder="00.0 $"
+          required
+        />
+        <div *ngIf="financialInfoForm.get('monthlyExpenses')?.touched && financialInfoForm.get('monthlyExpenses')?.invalid" class="error-message">
+          Monthly Expenses is required
         </div>
-  
-        <div class="form-group">
-          <label for="monthlyExpenses">Monthly Expenses</label>
-          <input
-            type="number"
-            id="monthlyExpenses"
-            [(ngModel)]="formData.monthlyExpenses"
-            name="monthlyExpenses"
-            placeholder="00.0 TND"
-            required
-          />
+      </div>
+
+      <div class="form-group">
+        <label for="existingLoans">Existing Loans</label>
+        <select
+          id="existingLoans"
+          formControlName="existingLoans"
+          required
+        >
+          <option value="" disabled selected hidden>Select</option>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+        <div *ngIf="financialInfoForm.get('existingLoans')?.touched && financialInfoForm.get('existingLoans')?.invalid" class="error-message">
+          Please select an option
         </div>
-  
-        <div class="form-group">
-          <label for="existingLoans">Existing Loans</label>
-          <select id="existingLoans" [(ngModel)]="formData.existingLoans" name="existingLoans" required>
-            <option value="">Select</option>
-            <option value="yes">Yes</option>
-            <option value="no">No</option>
-          </select>
+      </div>
+
+      <div class="form-group">
+        <label for="monthlyIncome">Monthly Income (Net)</label>
+        <input
+          type="number"
+          id="monthlyIncome"
+          formControlName="monthlyIncome"
+          placeholder="00.0 $"
+          required
+        />
+        <div *ngIf="financialInfoForm.get('monthlyIncome')?.touched && financialInfoForm.get('monthlyIncome')?.invalid" class="error-message">
+          Monthly Income is required
         </div>
-  
-        <div class="form-group">
-          <label for="otherLiabilities">Other Liabilities</label>
-          <input
-            type="text"
-            id="otherLiabilities"
-            [(ngModel)]="formData.otherLiabilities"
-            name="otherLiabilities"
-            placeholder="Optional"
-          />
-        </div>
-  
-        <div class="form-group">
-          <label for="monthlyIncome">Monthly Income (Net)</label>
-          <input
-            type="number"
-            id="monthlyIncome"
-            [(ngModel)]="formData.monthlyIncome"
-            name="monthlyIncome"
-            placeholder="00.0 TND"
-            required
-          />
-        </div>
-  
-        <!-- Secure Data Notice -->
-        <p class="secure-data-text">
-          Your data is securely encrypted and will only be used to process your loan application in compliance with banking regulations.
-        </p>
-  
-    <!-- Actions -->
-    <div class="actions-container">
-      <button type="button" class="btn-save-draft" (click)="saveDraft()">
-        Save as Draft
-      </button>
-      <div class="navigation-buttons">
-        <button type="button" class="btn-previous" (click)="goBack()">Previous</button>
-        <button type="submit" class="btn-next" [disabled]="isProcessing || !isFormValid()">
-          Next Step
+      </div>
+
+      <!-- Secure Data Notice -->
+      <p class="secure-data-text">
+        Your data is securely encrypted and will only be used to process your loan application in compliance with banking regulations.
+      </p>
+
+      <!-- Actions -->
+      <div class="actions-container">
+        <button type="button" class="btn-save-draft" (click)="saveDraft()" [disabled]="isLoading">
+          <span *ngIf="isLoading">Saving...</span>
+          <span *ngIf="!isLoading">Save as Draft</span>
         </button>
+        <div class="navigation-buttons">
+          <button type="button" class="btn-previous" (click)="previousStep()" [disabled]="isLoading">Previous</button>
+          <button type="button" class="btn-next" (click)="submit()" [disabled]="isLoading || !isFormValid()">
+            <span *ngIf="isLoading">Processing...</span>
+            <span *ngIf="!isLoading">Next Step</span>
+          </button>
+        </div>
       </div>
-    </div>
-  </form>
+    </form>
+  </div>
 </div>

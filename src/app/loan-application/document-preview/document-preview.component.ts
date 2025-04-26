@@ -11,7 +11,7 @@ import { MatButtonModule } from '@angular/material/button';
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>
-      <img *ngIf="data.type === 'png'" [src]="data.url" style="max-width: 100%">
+      <img *ngIf="data.type === 'png' || data.type === 'jpg' || data.type === 'jpeg'" [src]="data.url" style="max-width: 100%">
       <iframe *ngIf="data.type === 'pdf'" [src]="data.url" 
               style="width: 100%; height: 70vh"></iframe>
     </mat-dialog-content>

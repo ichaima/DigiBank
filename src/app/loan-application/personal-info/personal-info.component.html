@@ -14,155 +14,159 @@
 
   <!-- Header -->
   <div class="header">
-    <h1>Let’s Start With Your Personal Information!</h1>
+    <h1>Let's Start With Your Personal Information!</h1>
     <p>Fill in your details or upload your ID card for automatic extraction.</p>
   </div>
 
-<!-- Main Content -->
-<div class="personal-info-content">
-<!-- ID Card Upload Section -->
-<div class="upload-section">
-  <div class="upload-box">
-    <div class="id-card-illustration">
-      <img src="assets/img/id-card.png" alt="ID Card Illustration" />
-    </div>
-    <h2>Drag & Drop Your ID</h2>
-    <p>Upload your ID card or take a picture.</p>
+  <!-- Main Content -->
+  <div class="personal-info-content">
+    <!-- ID Card Upload Section -->
+    <div class="upload-section">
+      <div class="upload-box">
+        <div class="id-card-illustration">
+          <img src="assets/img/id-card.png" alt="ID Card Illustration" />
+        </div>
+        <h2>Drag & Drop Your ID</h2>
+        <p>Upload your ID card or take a picture.</p>
 
-    <!-- Styled Upload ID Section -->
-    <div class="file-upload-container">
-      <label for="idCardUpload" class="custom-file-upload">
-        <span class="upload-btn">Choose ID Image</span>
-        <span class="file-name">{{ selectedFileName || 'No file selected' }}</span>
-      </label>
-      <input
-        type="file"
-        id="idCardUpload"
-        accept="image/*"
-        (change)="onFileSelected($event)"
-        required
-        #fileInput
-        [disabled]="isProcessing"
-      />
-    </div>
+        <!-- Styled Upload ID Section -->
+        <div class="file-upload-container">
+          <label for="idCard" class="custom-file-upload">
+            <span class="upload-btn">Choose ID Image</span>
+            <span class="file-name">{{ selectedFileName || 'No file selected' }}</span>
+          </label>
+          <input
+            id="idCard"
+            type="file"
+            (change)="onFileChange($event)"
+            accept=".pdf,.jpg,.png,.jpeg"
+            [disabled]="isProcessing"
+          />
+        </div>
 
-    <!-- ID Upload Status -->
-    <div *ngIf="uploadSuccess" class="upload-success">
-      <span class="success-text">✅ ID successfully uploaded</span>
-    </div>
-    <div *ngIf="ocrConfidence !== null && ocrConfidence < 80" class="upload-warning">
-      <span class="warning-text">⚠️ OCR confidence: {{ ocrConfidence }}%. Please verify extracted details manually.</span>
-    </div>
-    
-
-  </div>
-</div>
-
-
-
-  <!-- Form -->
-  <form (ngSubmit)="onSubmit()" class="personal-info-form">
-    <div class="form-group">
-      <label for="fullName">Full Name</label>
-      <input
-        type="text"
-        id="fullName"
-        [(ngModel)]="formData.fullName"
-        name="fullName"
-        placeholder="Enter your full name"
-        required
-      />
+        <!-- ID Upload Status -->
+        <div *ngIf="uploadSuccess" class="upload-success">
+          <span class="success-text">✅ ID successfully uploaded</span>
+        </div>
+        <div *ngIf="ocrConfidence !== null && ocrConfidence < 80" class="upload-warning">
+          <span class="warning-text">⚠️ OCR confidence: {{ ocrConfidence }}%. Please verify extracted details manually.</span>
+        </div>
+        <div *ngIf="ocrError" class="upload-error">
+          <span class="error-text">{{ ocrError }}</span>
+        </div>
+        <div *ngIf="isProcessing" class="processing">
+          <span>Processing ID card...</span>
+        </div>
+      </div>
     </div>
 
-    <div class="form-group">
-      <label for="dob">Date of Birth</label>
-      <input
-        type="text"
-        id="dob"
-        [(ngModel)]="formData.dob"
-        name="dob"
-        placeholder="mm/dd/yyyy"
-        required
-      />
-    </div>
-
-    <div class="form-group">
-      <label for="nationalId">National ID Number</label>
-      <input
-        type="text"
-        id="nationalId"
-        [(ngModel)]="formData.nationalId"
-        name="nationalId"
-        placeholder="Enter your ID Number"
-        required
-      />
-    </div>
-
-    <div class="form-group">
-      <label for="address">Residential Address</label>
-      <input
-        type="text"
-        id="address"
-        [(ngModel)]="formData.address"
-        name="address"
-        placeholder="Enter your address"
-        required
-      />
-    </div>
-
-    <div class="form-group">
-      <label for="maritalStatus">Marital Status</label>
-      <select
-        id="maritalStatus"
-        [(ngModel)]="formData.maritalStatus"
-        name="maritalStatus"
-        required
-      >
-        <option value="" disabled selected hidden>Select status</option>
-        <option value="single">Single</option>
-        <option value="married">Married</option>
-        <option value="divorced">Divorced</option>
-        <option value="widowed">Widowed</option>
-
-      </select>
-    </div>
-
-    <div class="form-group">
-      <label for="currentJob">Current Job</label>
-      <input
-        type="text"
-        id="currentJob"
-        [(ngModel)]="formData.currentJob"
-        name="currentJob"
-        placeholder="Enter your current Job"
-        required
-      />
-    </div>
-
-    <!-- Secure Data Notice -->
-    <p class="secure-data-text">
-      Your data is securely encrypted and will only be used to process your loan application in compliance with banking regulations.
-    </p>
-
-    <!-- Navigation and Save as Draft -->
-    <div class="actions-container">
-      <!-- Save as Draft -->
-      <div class="save-draft">
-        <button class="btn-save-draft">Save as Draft</button>
+    <!-- Form -->
+    <form [formGroup]="personalInfoForm" class="personal-info-form">
+      <div class="form-group">
+        <label for="fullName">Full Name</label>
+        <input
+          type="text"
+          id="fullName"
+          formControlName="fullName"
+          placeholder="Enter your full name"
+          required
+        />
+        <div *ngIf="personalInfoForm.get('fullName')?.touched && personalInfoForm.get('fullName')?.invalid" class="error-message">
+          Full Name is required
+        </div>
       </div>
 
-      <!-- Navigation Buttons -->
-      <div class="navigation-buttons">
-        <button type="button" class="btn-previous" (click)="goBack()">Previous</button>
-        <!-- Disable the Next button if the ID card image is not uploaded -->
-        <button
-          type="submit"
-          class="btn-next"
-          [disabled]="!formData.idCardImage || isProcessing"
+      <div class="form-group">
+        <label for="dateOfBirth">Date of Birth</label>
+        <input
+          type="date"
+          id="dateOfBirth"
+          formControlName="dateOfBirth"
+          placeholder="Select your date of birth"
+          required
+        />
+        <div *ngIf="personalInfoForm.get('dateOfBirth')?.touched && personalInfoForm.get('dateOfBirth')?.invalid" class="error-message">
+          <span *ngIf="personalInfoForm.get('dateOfBirth')?.errors?.['required']">Date of Birth is required</span>
+          <span *ngIf="personalInfoForm.get('dateOfBirth')?.errors?.['tooYoung']">You must be at least 18 years old</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="nationalId">National ID Number</label>
+        <input
+          type="text"
+          id="nationalId"
+          formControlName="nationalId"
+          placeholder="Enter your ID Number"
+          required
+        />
+        <div *ngIf="personalInfoForm.get('nationalId')?.touched && personalInfoForm.get('nationalId')?.invalid" class="error-message">
+          <span *ngIf="personalInfoForm.get('nationalId')?.errors?.['required']">National ID is required</span>
+          <span *ngIf="personalInfoForm.get('nationalId')?.errors?.['pattern']">National ID must be 13 digits</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="address">Residential Address</label>
+        <input
+          type="text"
+          id="address"
+          formControlName="address"
+          placeholder="Enter your address"
+          required
+        />
+        <div *ngIf="personalInfoForm.get('address')?.touched && personalInfoForm.get('address')?.invalid" class="error-message">
+          Address is required
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="maritalStatus">Marital Status</label>
+        <select
+          id="maritalStatus"
+          formControlName="maritalStatus"
+          required
         >
-          Next Step
-        </button>
+          <option value="" disabled selected hidden>Select status</option>
+          <option value="Single">Single</option>
+          <option value="Married">Married</option>
+          <option value="Divorced">Divorced</option>
+          <option value="Widowed">Widowed</option>
+        </select>
+        <div *ngIf="personalInfoForm.get('maritalStatus')?.touched && personalInfoForm.get('maritalStatus')?.invalid" class="error-message">
+          Marital Status is required
+        </div>
       </div>
-    </div>
-  </form>
+
+      <!-- Secure Data Notice -->
+      <p class="secure-data-text">
+        Your data is securely encrypted and will only be used to process your loan application in compliance with banking regulations.
+      </p>
+
+      <!-- Navigation and Save as Draft -->
+      <div class="actions-container">
+        <!-- Save as Draft -->
+        <div class="save-draft">
+          <button type="button" class="btn-save-draft" (click)="saveDraft()" [disabled]="isLoading">
+            <span *ngIf="isLoading">Saving...</span>
+            <span *ngIf="!isLoading">Save as Draft</span>
+          </button>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="navigation-buttons">
+          <button type="button" class="btn-previous" (click)="goBack()" [disabled]="isLoading">Previous</button>
+          <button
+            type="button"
+            class="btn-next"
+            (click)="nextStep()"
+            [disabled]="isLoading || personalInfoForm.invalid || !personalInfoForm.value.idCardMetadata"
+          >
+            <span *ngIf="isLoading">Processing...</span>
+            <span *ngIf="!isLoading">Next Step</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
 </div>

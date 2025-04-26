@@ -18,7 +18,7 @@
       </div>
       <div class="step">
         <div class="circle">2</div>
-        <span>Offers</span>
+        <span>Offer</span>
       </div>
       <div class="step">
         <div class="circle">3</div>
@@ -26,90 +26,114 @@
       </div>
     </div>
 
-    <!-- Loan Details Section (Inside White Rectangle) -->
-    <div class="loan-details">
-      <!-- Desired Loan Amount -->
-      <div class="loan-amount">
-        <h2>Desired Loan Amount</h2>
-        <div class="input-container">
-          <input
-            type="number"
-            placeholder="Enter Amount"
-            [(ngModel)]="loanAmount"
-            (input)="updateLoanAmountManual($event)"
-            required
-          />
-          <span>TD</span>
-        </div>
-        <div class="slider-container">
-          <input
-            type="range"
-            min="1000"
-            max="20000"
-            [value]="loanAmount"
-            class="slider"
-            id="loanAmount"
-            (input)="updateLoanAmount($event)"
-          />
-          <div class="slider-labels">
-            <span>1,000 TD</span>
-            <span>20,000 TD</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- What is the purchase for? -->
-      <div class="purchase-purpose">
-        <h2>What is the purchase for?</h2>
-        <div class="input-container">
-          <input
-            type="text"
-            placeholder="Describe your purchase"
-            [(ngModel)]="purchasePurpose"
-            required
-          />
-        </div>
-      </div>
-
-      <!-- Preferred Repayment Period -->
-      <div class="repayment-period">
-        <h2>Preferred Repayment Period</h2>
-        <div class="input-container">
-          <select [(ngModel)]="repaymentPeriod" required>
-            <option value="6">6 months</option>
-            <option value="12">1 year</option>
-            <option value="24">2 years</option>
-            <option value="60">5 years</option>
-            <option value="120">10 years</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Monthly Income Input -->
-      <div class="monthly-income">
-        <h2>Monthly Income</h2>
-        <div class="input-container">
-          <input
-            type="number"
-            placeholder="Enter Amount"
-            [(ngModel)]="monthlyIncome"
-            required
-          />
-          <span>TD</span>
-        </div>
-      </div>
-
-      <!-- Insurance Question -->
-      <div class="insurance">
-        <h2>Insurance</h2>
-        <div class="input-container">
-          <select [(ngModel)]="insurance">
-            <option value="yes">Yes</option>
-            <option value="no">No</option>
-          </select>
-        </div>
+<!-- Loan Details Section (Inside White Rectangle) -->
+<div class="loan-details">
+  <!-- Desired Loan Amount -->
+  <div class="loan-amount">
+    <h2>Desired Loan Amount</h2>
+    <div class="input-container">
+      <input
+        type="number"
+        placeholder="Enter Amount"
+        min="1000"
+        max="25000"
+        [(ngModel)]="loanAmount"
+        (input)="updateLoanAmountManual($event)"
+        required
+      />
+      <span>$</span>
+    </div>
+    <div class="slider-container">
+      <input
+        type="range"
+        min="1000"
+        max="25000"
+        [value]="loanAmount || 1000"
+        class="slider"
+        id="loanAmount"
+        (input)="updateLoanAmount($event)"
+      />
+      <div class="slider-labels">
+        <span>1,000 $</span>
+        <span>25,000 $</span>
       </div>
     </div>
+  </div>
+
+  <!-- What is the purchase for? -->
+  <div class="purchase-purpose">
+    <h2>What is the purchase for?</h2>
+    <div class="input-container">
+      <input
+        type="text"
+        placeholder="Describe your purchase"
+        [(ngModel)]="purchasePurpose"
+        required
+      />
+    </div>
+  </div>
+
+  <!-- Preferred Repayment Period -->
+  <div class="repayment-period">
+    <h2>Preferred Repayment Period</h2>
+    <div class="input-container">
+      <input
+        type="number"
+        placeholder="Enter period in months"
+        min="1"
+        max="36"
+        [(ngModel)]="repaymentPeriod"
+        (input)="updateField('repaymentPeriod', $event)"
+        required
+      />
+      <span>Months</span>
+    </div>
+    <div class="slider-container">
+      <input
+        type="range"
+        min="1"
+        max="36"
+        [value]="repaymentPeriod || 1"
+        class="slider"
+        id="repaymentPeriod"
+        (input)="updateField('repaymentPeriod', $event)"
+      />
+      <div class="slider-labels">
+        <span>1</span>
+        <span>36</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Income Input -->
+  <div class="monthly-income">
+    <h2>Monthly Income</h2>
+    <div class="input-container">
+      <input
+        type="number"
+        placeholder="Enter Amount"
+        min="0"
+        [(ngModel)]="monthlyIncome"
+        (input)="updateField('monthlyIncome', $event)"
+        required
+      />
+      <span>$</span>
+    </div>
+  </div>
+
+  <!-- Insurance Question -->
+  <div class="insurance">
+    <h2>Insurance</h2>
+    <div class="input-container">
+      <select [(ngModel)]="insurance" required>
+        <option value="" disabled selected>Select an option</option>
+        <option value="yes">Yes</option>
+        <option value="no">No</option>
+      </select>
+    </div>
+  </div>
+</div>
+
 
     <!-- Navigation Buttons -->
     <div class="navigation-buttons">

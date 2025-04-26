@@ -18,7 +18,7 @@
       </div>
       <div class="step active">
         <div class="circle">2</div>
-        <span>Offers</span>
+        <span>Offer</span>
       </div>
       <div class="step">
         <div class="circle">3</div>
@@ -27,18 +27,20 @@
     </div>
 
     <!-- Loan Offers -->
-    <div class="loan-offers">
-      <div class="offer" *ngFor="let offer of offers">
+    <div class="loan-offers" *ngIf="!isLoading && offer">
+      <div class="offer">
         <h2>{{ offer.bankName }}</h2>
         <div class="details">
-          <p><strong>Loan Amount:</strong> {{ offer.loanAmount ? (offer.loanAmount | number:'1.2-2') : 'N/A' }} TD</p>
+          <p><strong>Loan Amount:</strong> {{ offer.loanAmount | number:'1.2-2' }} $</p>
           <p><strong>Interest Rate:</strong> {{ offer.interestRate }}%</p>
-          <p><strong>Monthly Payment:</strong> {{ offer.monthlyPayment | number:'1.2-2' }} TD</p>
-          <p><strong>Total Repayment:</strong> {{ offer.totalRepayment | number:'1.2-2' }} TD</p>
+          <p><strong>Monthly Payment:</strong> {{ offer.monthlyPayment | number:'1.2-2' }} $</p>
+          <p><strong>Total Repayment:</strong> {{ offer.totalRepayment | number:'1.2-2' }} $</p>
         </div>
-        <button class="btn apply-btn" (click)="applyForLoan(offer)">Apply for this loan</button>
+        <button class="btn apply-btn" (click)="applyForLoan()">Apply for this loan</button>
       </div>
     </div>
+
+
     
 
     <!-- Navigation Buttons -->

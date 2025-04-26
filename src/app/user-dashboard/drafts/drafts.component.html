@@ -1,42 +1,30 @@
+<!-- src/app/drafts/drafts.component.html -->
 <div class="drafts-container">
-    <!-- Header -->
-    <div class="header">
-        <h1>Drafts</h1>
-        <p>Continue or delete your unfinished loan applications.</p>
-    </div>
-
-    <!-- Drafts List -->
-    <div class="drafts-list">
-        <!-- Draft Card 1 -->
-        <div class="draft-card">
-            <div class="draft-header">
-                <h3>Personal Loan Draft</h3>
-                <span class="status in-progress">In Progress</span>
-            </div>
-            <div class="draft-details">
-                <p><strong>Progress:</strong> 50%</p>
-                <p><strong>Last Saved:</strong> Jan 10, 2025</p>
-            </div>
-            <div class="draft-actions">
-                <button class="btn-continue">Continue</button>
-                <button class="btn-delete">Delete</button>
-            </div>
+  <div class="header">
+    <h1>Drafts</h1>
+    <p>Continue or delete your unfinished loan applications.</p>
+  </div>
+  <div *ngIf="!drafts.length" class="no-drafts">No drafts available.</div>
+  <div class="drafts-list" *ngIf="drafts.length > 0">
+    <div class="draft-card" *ngFor="let draft of drafts">
+      <div class="draft-header">
+        <h3>Loan Application Draft</h3>
+        <span class="status in-progress">In Progress</span>
+      </div>
+      <div class="draft-details">
+        <p><strong>Progress:</strong> {{ getProgress(draft.step) }}%</p>
+        <p><strong>Last Saved:</strong> {{ draft.created | date:'mediumDate' }}</p>
+        <div *ngIf="draft.documents.length > 0">
+          <p><strong>Documents:</strong></p>
+          <ul>
+            <li *ngFor="let doc of draft.documents">{{ doc.type }}: {{ doc.fileName }}</li>
+          </ul>
         </div>
-
-        <!-- Draft Card 2 -->
-        <div class="draft-card">
-            <div class="draft-header">
-                <h3>Personal Loan Draft</h3>
-                <span class="status in-progress">In Progress</span>
-            </div>
-            <div class="draft-details">
-                <p><strong>Progress:</strong> 30%</p>
-                <p><strong>Last Saved:</strong> Jan 5, 2025</p>
-            </div>
-            <div class="draft-actions">
-                <button class="btn-continue">Continue</button>
-                <button class="btn-delete">Delete</button>
-            </div>
-        </div>
+      </div>
+      <div class="draft-actions">
+        <button class="btn-continue" (click)="resumeDraft(draft.step, draft.id)">Continue</button>
+        <button class="btn-delete" (click)="deleteDraft(draft.id)">Delete</button>
+      </div>
     </div>
+  </div>
 </div>

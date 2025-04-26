@@ -5,17 +5,36 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { LoanApplicationService } from '@app/services/loan-application.service';
 
+
+interface Document {
+  type: string;
+  fileName: string;
+  fileUrl: string;
+  uploadedAt: string;
+}
+
+interface Draft {
+  draftId: string;
+  stepData: any;
+  currentStep: number;
+  createdAt: string;
+  documents: Document[];
+}
+
 @Component({
   selector: 'app-drafts',
-  imports: [FormsModule,CommonModule, RouterModule],
+  standalone: true,
+  imports: [FormsModule, CommonModule, RouterModule],
   templateUrl: './drafts.component.html',
-  styleUrl: './drafts.component.css'
+  styleUrls: ['./drafts.component.css'],
 })
 export class DraftsComponent implements OnInit {
   drafts: Array<{
     id: string;
     step: number;
     created: Date;
+    stepData: any;
+    documents: any[];
   }> = [];
 
   constructor(
@@ -28,18 +47,57 @@ export class DraftsComponent implements OnInit {
   }
 
   loadDrafts() {
-    this.loanAppService.getDrafts().subscribe((drafts: any[]) => {
-      this.drafts = drafts.map(d => ({
-        id: d.id,
-        step: d.step,
-        created: new Date(d.createdAt)
-      }));
+    this.loanAppService.getDrafts().subscribe({
+      next: (drafts) => {
+        this.drafts = drafts.map((d) => ({
+          id: d.draftId,
+          step: d.currentStep,
+          created: new Date(d.createdAt),
+          stepData: d.stepData || {},
+          documents: d.documents || [],
+        }));
+      },
+      error: (err) => {
+        console.error('Failed to load drafts:', err);
+        this.drafts = [];
+      },
     });
   }
 
-  continueDraft(draft: any) {
-    this.loanAppService.restoreDraft(draft.id).subscribe(() => {
-      this.router.navigate([`/loan-application/step${draft.step}`]);
-    });
+  resumeDraft(step: number, draftId: string) {
+    const stepRouteMap: { [key: number]: string } = {
+      1: '/loan-application/personal-info',
+      2: '/loan-application/employment-info',
+      3: '/loan-application/financial-info',
+    };
+
+    const route = stepRouteMap[step];
+    if (route) {
+      this.loanAppService.restoreDraft(draftId).subscribe({
+        next: () => {
+          this.router.navigate([route], { queryParams: { draftId } });
+        },
+        error: (err) => {
+          console.error('Failed to restore draft:', err);
+        },
+      });
+    } else {
+      console.error('Invalid step:', step);
+    }
+  }
+
+  deleteDraft(draftId: string) {
+    this.loanAppService.deleteDraft(draftId).subscribe({
+      next: () => {
+        this.loadDrafts();
+      },
+      error: (err) => {
+        console.error('Failed to delete draft:', err);
+      },
+  });
+  }
+
+  getProgress(step: number): number {
+    return Math.round((step / 3) * 100); // Adjusted for 3 steps
   }
 }
