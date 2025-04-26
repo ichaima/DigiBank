@@ -2,17 +2,18 @@ package com.example.digibank.controllers;
 
 import com.example.digibank.config.entities.User;
 import com.example.digibank.models.UserSession;
+import com.example.digibank.models.TempSession;
 import com.example.digibank.config.entities.MongoUser;
 import com.example.digibank.repositories.UserRepository;
 import com.example.digibank.repositories.UserSessionRepository; 
+import com.example.digibank.repositories.TempSessionRepository;
 import com.example.digibank.repositories.MongoUserRepository;
 import com.example.digibank.payload.SignupRequest;
 import com.example.digibank.payload.LoginRequest;
-import com.example.digibank.payload.LoanSessionRequest;
-
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.core.ParameterizedTypeReference;
@@ -20,13 +21,12 @@ import org.springframework.core.ParameterizedTypeReference;
 import javax.validation.Valid;
 
 import java.net.URI;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Base64; 
 import com.fasterxml.jackson.databind.JsonNode; 
 import com.fasterxml.jackson.databind.ObjectMapper; 
@@ -39,6 +39,8 @@ public class AuthController {
     private final UserRepository userRepository;
     private final MongoUserRepository mongoUserRepository;
     private final UserSessionRepository userSessionRepository;
+    private final TempSessionRepository tempSessionRepository;
+    private final ObjectMapper objectMapper;
 
     @Value("${keycloak.auth-server-url}")
     private String keycloakServerUrl;
@@ -55,60 +57,70 @@ public class AuthController {
     @Value("${keycloak.admin-password}")
     private String adminPassword;
 
-    public AuthController(RestTemplate restTemplate, UserRepository userRepository,
-                          MongoUserRepository mongoUserRepository, UserSessionRepository userSessionRepository) {
+    public AuthController(
+        RestTemplate restTemplate,
+        UserRepository userRepository,
+        MongoUserRepository mongoUserRepository,
+        UserSessionRepository userSessionRepository,
+        TempSessionRepository tempSessionRepository,
+        ObjectMapper objectMapper
+    ) {
         this.restTemplate = restTemplate;
         this.userRepository = userRepository;
         this.mongoUserRepository = mongoUserRepository;
         this.userSessionRepository = userSessionRepository;
+        this.tempSessionRepository = tempSessionRepository;
+        this.objectMapper = objectMapper;
     }
 
-    // ✅ Get Keycloak Admin Access Token
     private String getAdminAccessToken() {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
 
-        String body = "grant_type=password"
-                + "&client_id=admin-cli"
-                + "&username=" + adminUsername
-                + "&password=" + adminPassword;
+        MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+        body.add("grant_type", "password");
+        body.add("client_id", "admin-cli");
+        body.add("username", adminUsername);
+        body.add("password", adminPassword);
 
-        HttpEntity<String> entity = new HttpEntity<>(body, headers);
+        HttpEntity<MultiValueMap<String, String>> entity = new HttpEntity<>(body, headers);
 
         ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
-                keycloakServerUrl + "/realms/" + realm + "/protocol/openid-connect/token",
-                HttpMethod.POST,
-                entity,
-                new ParameterizedTypeReference<>() {}
+            keycloakServerUrl + "/realms/" + realm + "/protocol/openid-connect/token",
+            HttpMethod.POST,
+            entity,
+            new ParameterizedTypeReference<>() {}
         );
 
         Map<String, Object> responseBody = response.getBody();
         if (responseBody == null || !responseBody.containsKey("access_token")) {
-            throw new RuntimeException("Failed to get access token from Keycloak");
+            throw new RuntimeException("Failed to get admin access token from Keycloak");
         }
 
         return responseBody.get("access_token").toString();
     }
 
-    // ✅ Extract User ID from JWT Token
     private String extractUserIdFromToken(String token) {
         try {
             String[] chunks = token.split("\\.");
             Base64.Decoder decoder = Base64.getUrlDecoder();
             String payload = new String(decoder.decode(chunks[1]), StandardCharsets.UTF_8);
 
-            ObjectMapper objectMapper = new ObjectMapper();
             JsonNode jsonNode = objectMapper.readTree(payload);
             return jsonNode.get("sub").asText();
         } catch (Exception e) {
-            return null;
+            throw new RuntimeException("Failed to extract userId from token", e);
         }
     }
 
-    // ✅ SIGNUP: Register User in Keycloak & Save in Databases
     @PostMapping("/signup")
     public ResponseEntity<?> register(@Valid @RequestBody SignupRequest request) {
         try {
+            if (userRepository.existsByEmail(request.getEmail())) {
+                return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Email already exists"));
+            }
+
             String adminToken = getAdminAccessToken();
 
             HttpHeaders headers = new HttpHeaders();
@@ -133,136 +145,186 @@ public class AuthController {
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(userPayload, headers);
 
             ResponseEntity<String> response = restTemplate.exchange(
-                    keycloakServerUrl + "/admin/realms/" + realm + "/users",
-                    HttpMethod.POST,
-                    entity,
-                    String.class
+                keycloakServerUrl + "/admin/realms/" + realm + "/users",
+                HttpMethod.POST,
+                entity,
+                String.class
             );
 
             if (response.getStatusCode() == HttpStatus.CREATED) {
-                // Extract the user ID from the response header
                 URI location = response.getHeaders().getLocation();
                 if (location == null) {
                     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                            .body(Collections.singletonMap("error", "User ID not found in response header"));
+                        .body(Map.of("error", "User ID not found in response header"));
                 }
 
-                String userId = location.getPath().replaceAll(".*/([^/]+)$", "$1");
-                // Save user in PostgreSQL
-                User postgresUser = new User(userId, request.getEmail(), request.getFirstName(), request.getLastName());
+                String keycloakId = location.getPath().replaceAll(".*/([^/]+)$", "$1");
+
+                User postgresUser = new User(keycloakId, request.getEmail(), request.getFirstName(), request.getLastName());
                 userRepository.save(postgresUser);
 
-                // Save user in MongoDB
-                MongoUser mongoUser = new MongoUser(userId, request.getEmail(), request.getFirstName(), request.getLastName());
+                MongoUser mongoUser = new MongoUser(keycloakId, request.getEmail(), request.getFirstName(), request.getLastName());
                 mongoUserRepository.save(mongoUser);
 
-                return ResponseEntity.ok(Collections.singletonMap("message", "User created successfully"));
+                return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "User created successfully",
+                    "userId", keycloakId
+                ));
             }
-            return ResponseEntity.status(response.getStatusCode()).body(Collections.singletonMap("error", "Failed to create user"));
+            return ResponseEntity.status(response.getStatusCode())
+                .body(Map.of("error", "Failed to create user in Keycloak"));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Collections.singletonMap("error", e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("error", "Signup failed: " + e.getMessage()));
         }
     }
 
-    // ✅ LOGIN: Authenticate User & Save Session Data
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> login(@Valid @RequestBody LoginRequest request) {
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-    
-            String body = "grant_type=password" +
-                    "&client_id=" + clientId +
-                    "&username=" + URLEncoder.encode(request.getUsername(), StandardCharsets.UTF_8) +
-                    "&password=" + URLEncoder.encode(request.getPassword(), StandardCharsets.UTF_8);
-    
-            HttpEntity<String> entity = new HttpEntity<>(body, headers);
-    
+
+            MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+            body.add("grant_type", "password");
+            body.add("client_id", clientId);
+            body.add("username", request.getUsername());
+            body.add("password", request.getPassword());            
+
+            HttpEntity<MultiValueMap<String, String>> entity = new HttpEntity<>(body, headers);
+
             ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
-                    keycloakServerUrl + "/realms/" + realm + "/protocol/openid-connect/token",
-                    HttpMethod.POST,
-                    entity,
-                    new ParameterizedTypeReference<>() {}
+                keycloakServerUrl + "/realms/" + realm + "/protocol/openid-connect/token",
+                HttpMethod.POST,
+                entity,
+                new ParameterizedTypeReference<>() {}
             );
-    
+
             if (response.getStatusCode() == HttpStatus.OK) {
                 Map<String, Object> responseData = response.getBody();
-                
+
                 if (responseData == null || !responseData.containsKey("access_token")) {
                     return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                            .body(Map.of("status", "error", "message", "Invalid login response from Keycloak"));
+                        .body(Map.of("status", "error", "message", "Invalid login response from Keycloak"));
                 }
-    
+
                 String accessToken = (String) responseData.get("access_token");
-                String userId = extractUserIdFromToken(accessToken);
-    
-                if (userId == null) {
+                String keycloakId = extractUserIdFromToken(accessToken);
+
+                if (keycloakId == null) {
                     return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                            .body(Map.of("status", "error", "message", "UserId could not be extracted"));
+                        .body(Map.of("status", "error", "message", "UserId could not be extracted"));
                 }
-    
-                boolean isLoanApplication = request.getSelectedOffer() != null;
-    
-                // Update session (we don't need to store the return value since we're using the flags)
-                userSessionRepository.updateUserSession(
-                    userId,
-                    request.getLoanDetails(),
-                    isLoanApplication ? request.getSelectedOffer() : null
-                );
-    
-                // Build response
+
+                User user = userRepository.findByKeycloakId(keycloakId);
+                if (user == null) {
+                    return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("status", "error", "message", "User not found in database"));
+                }
+
+                UserSession session = userSessionRepository.findOneByUserId(keycloakId)
+                    .orElse(new UserSession(keycloakId, null, null, "DRAFT"));
+
+                boolean isLoanApplication = request.getSelectedOffer() != null || request.getTempSessionId() != null;
+                if (isLoanApplication) {
+                    // Check for tempSessionId
+                    if (request.getTempSessionId() != null) {
+                        Optional<TempSession> tempSessionOpt = tempSessionRepository.findById(request.getTempSessionId());
+                        if (tempSessionOpt.isPresent()) {
+                            TempSession tempSession = tempSessionOpt.get();
+                            session.setLoanSimulation(tempSession.getLoanSimulation());
+                            session.setSelectedOffer(tempSession.getSelectedOffer());
+                            tempSessionRepository.deleteById(request.getTempSessionId()); // Clean up
+                        }
+                    }
+                    // Override with request data if provided
+                    if (request.getLoanDetails() != null) {
+                        session.setLoanSimulation(objectMapper.writeValueAsString(request.getLoanDetails()));
+                    }
+                    if (request.getSelectedOffer() != null) {
+                        session.setSelectedOffer(objectMapper.writeValueAsString(request.getSelectedOffer()));
+                    }
+                    session.setApplicationStatus("DRAFT");
+                    userSessionRepository.save(session);
+                }
+
                 Map<String, Object> responseBody = new HashMap<>();
                 responseBody.put("status", "success");
                 responseBody.put("message", "Login successful");
-                
+
                 Map<String, Object> responseDataMap = new HashMap<>();
                 responseDataMap.put("access_token", accessToken);
                 responseDataMap.put("refresh_token", responseData.get("refresh_token"));
                 responseDataMap.put("expires_in", responseData.get("expires_in"));
-                responseDataMap.put("userId", userId);
-                
+                responseDataMap.put("userId", keycloakId);
+                responseDataMap.put("firstName", user.getFirstName());
+                responseDataMap.put("lastName", user.getLastName());
+
                 if (isLoanApplication) {
                     responseDataMap.put("isLoanApplication", true);
                     responseDataMap.put("shouldContinueLoan", true);
+                    responseDataMap.put("sessionId", session.getId());
                 }
-                
+
                 responseBody.put("data", responseDataMap);
-    
+
                 return ResponseEntity.ok(responseBody);
             }
-    
+
             return ResponseEntity.status(response.getStatusCode())
-                    .body(Map.of("status", "error", "message", "Login failed"));
-    
+                .body(Map.of("status", "error", "message", "Login failed"));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError()
-                    .body(Map.of("status", "error", "message", e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("status", "error", "message", "Login failed: " + e.getMessage()));
         }
     }
 
-    @PostMapping("/saveLoanSession")
-    public ResponseEntity<Map<String, Object>> saveLoanSession(@RequestBody LoanSessionRequest request) {
+    @PostMapping("/refresh")
+    public ResponseEntity<Map<String, Object>> refresh(@RequestBody Map<String, String> request) {
         try {
-            // Use the repository's update method
-            UserSession session = userSessionRepository.updateUserSession(
-                request.getUserId(),
-                request.getLoanSimulation(),
-                request.getSelectedOffer()
+            String refreshToken = request.get("refresh_token");
+            if (refreshToken == null) {
+                return ResponseEntity.badRequest().body(Map.of("status", "error", "message", "Refresh token required"));
+            }
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+
+            MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+            body.add("grant_type", "refresh_token");
+            body.add("client_id", clientId);
+            body.add("refresh_token", refreshToken);
+
+            HttpEntity<MultiValueMap<String, String>> entity = new HttpEntity<>(body, headers);
+
+            ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
+                keycloakServerUrl + "/realms/" + realm + "/protocol/openid-connect/token",
+                HttpMethod.POST,
+                entity,
+                new ParameterizedTypeReference<>() {}
             );
-            
-            return ResponseEntity.ok(Map.of(
-                "status", "success",
-                "message", "Loan session saved successfully",
-                "sessionId", session.getId(),
-                "shouldContinueLoan", true,  // Explicit flag
-                "isLoanApplication", true    // For backward compatibility
-            ));
+
+            if (response.getStatusCode() == HttpStatus.OK) {
+                Map<String, Object> responseData = response.getBody();
+                if (responseData == null || !responseData.containsKey("access_token")) {
+                    return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("status", "error", "message", "Invalid refresh response from Keycloak"));
+                }
+                return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "data", Map.of(
+                        "access_token", responseData.get("access_token"),
+                        "refresh_token", responseData.get("refresh_token"),
+                        "expires_in", responseData.get("expires_in")
+                    )
+                ));
+            }
+            return ResponseEntity.status(response.getStatusCode())
+                .body(Map.of("status", "error", "message", "Refresh failed"));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of(
-                    "status", "error",
-                    "message", "Error saving loan session: " + e.getMessage()
-                ));
+                .body(Map.of("status", "error", "message", "Refresh failed: " + e.getMessage()));
         }
     }
 }

@@ -1,89 +1,103 @@
 package com.example.digibank.models;
 
 import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.mapping.Document;
-import org.springframework.data.mongodb.core.index.Indexed;
-import javax.validation.constraints.NotBlank;
-import java.util.Date;
+import org.springframework.data.mongodb.core.mapping.Field;
+
+import javax.validation.constraints.NotNull;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Document(collection = "user_sessions")
 public class UserSession {
+
     @Id
     private String id;
 
-    @Indexed(unique = true)
-    @NotBlank
+    @Field("user_id")
+    @NotNull
     private String userId;
-    
-    private String loanSimulation;
-    private String selectedOffer;
-    private String applicationStatus = "IN_PROGRESS";
+
+    @Field("step_data")
     private String stepData;
 
+    @Field("loan_simulation")
+    private String loanSimulation;
+
+    @Field("selected_offer")
+    private String selectedOffer;
+
+    @Field("application_status")
+    private String applicationStatus;
+
+    @Field("current_step")
     private Integer currentStep;
 
-    @CreatedDate
-    private Date createdAt;
-    
-    @LastModifiedDate
-    private Date updatedAt;
+    @Field("created_at")
+    private LocalDateTime createdAt;
 
-    
+    @Field("updated_at")
+    private LocalDateTime updatedAt;
 
     public UserSession() {
+        this.id = UUID.randomUUID().toString();
+        this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
+        this.stepData = "{}";
+        this.loanSimulation = "{}";
+        this.selectedOffer = "{}";
     }
 
-    public UserSession(String userId, String loanSimulation, 
-                     String selectedOffer, String applicationStatus) {
+    public UserSession(String userId, String stepData, String selectedOffer, String applicationStatus) {
+        this.id = UUID.randomUUID().toString();
         this.userId = userId;
-        this.loanSimulation = loanSimulation; 
-        this.selectedOffer = selectedOffer;   
-        this.applicationStatus = applicationStatus != null ? 
-                               applicationStatus : "IN_PROGRESS";
+        this.stepData = stepData != null ? stepData : "{}";
+        this.selectedOffer = selectedOffer != null ? selectedOffer : "{}";
+        this.applicationStatus = applicationStatus;
+        this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
     }
 
-    public boolean isActiveLoanApplication() {
-        return selectedOffer != null && 
-              !selectedOffer.isEmpty() && 
-              !selectedOffer.equals("null") &&
-              "IN_PROGRESS".equals(applicationStatus);
-    }
-
+    // Getters and Setters
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 
     public String getUserId() { return userId; }
     public void setUserId(String userId) { this.userId = userId; }
 
+    public String getStepData() { return stepData; }
+    public void setStepData(String stepData) { 
+        this.stepData = stepData != null ? stepData : "{}";
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public String getLoanSimulation() { return loanSimulation; }
     public void setLoanSimulation(String loanSimulation) { 
-        this.loanSimulation = loanSimulation; 
+        this.loanSimulation = loanSimulation != null ? loanSimulation : "{}";
+        this.updatedAt = LocalDateTime.now();
     }
 
     public String getSelectedOffer() { return selectedOffer; }
     public void setSelectedOffer(String selectedOffer) { 
-        this.selectedOffer = selectedOffer; 
+        this.selectedOffer = selectedOffer != null ? selectedOffer : "{}";
+        this.updatedAt = LocalDateTime.now();
     }
 
     public String getApplicationStatus() { return applicationStatus; }
     public void setApplicationStatus(String applicationStatus) { 
-        this.applicationStatus = applicationStatus; 
+        this.applicationStatus = applicationStatus;
+        this.updatedAt = LocalDateTime.now();
     }
 
-    public Integer getCurrentStep() {
-        return currentStep;
-    }
-
-    public void setCurrentStep(Integer currentStep) {
+    public Integer getCurrentStep() { return currentStep; }
+    public void setCurrentStep(Integer currentStep) { 
         this.currentStep = currentStep;
+        this.updatedAt = LocalDateTime.now();
     }
 
-    public String getStepData() { return stepData; }
-    public void setStepData(String stepData) { this.stepData = stepData; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
-    public Date getCreatedAt() { return createdAt; }
-    public Date getUpdatedAt() { return updatedAt; }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }
-

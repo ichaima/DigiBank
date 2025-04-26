@@ -35,13 +35,15 @@ public class SecurityConfig {
             }))
             .csrf(csrf -> csrf.disable())  
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**", "/api/loan-simulation", "/api/offers/**").permitAll()  
+                .requestMatchers("/api/auth/**", "/api/loan-simulation", "/api/offers/**","/api/loan-applications/save-temp-context").permitAll() 
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")  
                 .requestMatchers(HttpMethod.PATCH, "/api/loan-applications/step/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/loan-applications/upload-doc/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/loan-applications/submit/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/loan-applications/last-submission/**").authenticated()
-                .requestMatchers(HttpMethod.GET, "/api/loan-applications/generate-pdf/**").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/loan-applications/upload-id/**").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/loan-applications/drafts/**").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/loan-applications/restore-draft/**").authenticated()
 
                 .anyRequest().authenticated()  
             )

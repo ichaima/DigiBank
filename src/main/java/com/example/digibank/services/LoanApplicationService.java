@@ -3,8 +3,8 @@ package com.example.digibank.services;
 import com.example.digibank.models.LoanApplication;
 import com.example.digibank.repositories.LoanApplicationRepository;
 import org.springframework.stereotype.Service;
-import java.util.List;
 
+import java.util.List;
 
 @Service
 public class LoanApplicationService {
@@ -20,6 +20,6 @@ public class LoanApplicationService {
     }
 
     public List<LoanApplication> getLoanApplicationsByUserId(String userId) {
-        return loanApplicationRepository.findByUserId(userId);
+        return loanApplicationRepository.findByUserIdAndStatus(userId, "SUBMITTED");
     }
 }
