@@ -7,6 +7,7 @@ import com.example.digibank.repositories.LoanApplicationRepository;
 import com.example.digibank.repositories.TempSessionRepository;
 import com.example.digibank.repositories.UserSessionRepository;
 import com.example.digibank.services.FileStorageService;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,8 +20,20 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import org.springframework.beans.factory.annotation.Value;
+
+import java.io.IOException;
+import org.springframework.util.MimeTypeUtils;
+import org.springframework.http.MediaTypeFactory;
 
 @RestController
 @RequestMapping("/api/loan-applications")
@@ -31,6 +44,8 @@ public class LoanApplicationController {
     private final TempSessionRepository tempSessionRepository;
     private final ObjectMapper objectMapper;
     private final FileStorageService fileStorageService;
+    @Value("${file.upload-dir}")
+    private String uploadDirectory;
 
     public LoanApplicationController(
             UserSessionRepository userSessionRepository,
@@ -38,6 +53,8 @@ public class LoanApplicationController {
             TempSessionRepository tempSessionRepository,
             ObjectMapper objectMapper,
             FileStorageService fileStorageService
+
+            
     ) {
         this.userSessionRepository = userSessionRepository;
         this.applicationRepository = applicationRepository;
@@ -58,17 +75,206 @@ public class LoanApplicationController {
     public ResponseEntity<Map<String, Object>> saveTempContext(
             @RequestBody Map<String, Object> contextData
     ) {
+        log.info("Received save-temp-context request with data: {}", 
+                 contextData.keySet().stream().collect(Collectors.joining(", ")));
+        
         try {
-            Object loanSimulation = contextData.get("loanSimulation");
-            Object selectedOffer = contextData.get("selectedOffer");
-
-            if (loanSimulation == null || selectedOffer == null) {
+            // Extract tempSessionId with fallback
+            String tempSessionId = null;
+            if (contextData.get("tempSessionId") != null) {
+                tempSessionId = String.valueOf(contextData.get("tempSessionId"));
+            }
+            
+            if (tempSessionId == null || tempSessionId.isEmpty()) {
+                // Generate a random session ID if none provided
+                tempSessionId = "temp_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+                log.info("Generated new tempSessionId: {}", tempSessionId);
+            }
+            
+            // Extract and clean loanSimulation data
+            Map<String, Object> loanSimulationMap = new HashMap<>();
+            if (contextData.get("loanSimulation") != null) {
+                try {
+                    if (contextData.get("loanSimulation") instanceof Map) {
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> map = (Map<String, Object>) contextData.get("loanSimulation");
+                        loanSimulationMap = new HashMap<>(map);
+                    } else if (contextData.get("loanSimulation") instanceof String) {
+                        String json = (String) contextData.get("loanSimulation");
+                        loanSimulationMap = objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+                    } else {
+                        String json = objectMapper.writeValueAsString(contextData.get("loanSimulation"));
+                        loanSimulationMap = objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+                    }
+                } catch (Exception e) {
+                    log.warn("Error parsing loanSimulation, using empty map", e);
+                    // Continue with empty map
+                }
+            }
+            
+            // Extract and clean selectedOffer data
+            Map<String, Object> offerMap = new HashMap<>();
+            if (contextData.get("selectedOffer") != null) {
+                try {
+                    if (contextData.get("selectedOffer") instanceof Map) {
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> map = (Map<String, Object>) contextData.get("selectedOffer");
+                        offerMap = new HashMap<>(map); 
+                    } else if (contextData.get("selectedOffer") instanceof String) {
+                        String json = (String) contextData.get("selectedOffer");
+                        offerMap = objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+                    } else {
+                        String json = objectMapper.writeValueAsString(contextData.get("selectedOffer"));
+                        offerMap = objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+                    }
+                    
+                    // Ensure required fields exist with proper types
+                    offerMap.put("interestRate", getDoubleValue(offerMap.get("interestRate"), 0.0));
+                    offerMap.put("loanAmount", getDoubleValue(offerMap.get("loanAmount"), 0.0));
+                    offerMap.put("monthlyPayment", getDoubleValue(offerMap.get("monthlyPayment"), 0.0));
+                    offerMap.put("repaymentPeriod", getIntValue(offerMap.get("repaymentPeriod"), 0));
+                    offerMap.put("totalRepayment", getDoubleValue(offerMap.get("totalRepayment"), 0.0));
+                    offerMap.put("bankName", offerMap.getOrDefault("bankName", "").toString());
+                    
+                } catch (Exception e) {
+                    log.warn("Error parsing selectedOffer, using default values", e);
+                    // Set default values
+                    offerMap = new HashMap<>();
+                    offerMap.put("interestRate", 0.0);
+                    offerMap.put("loanAmount", 0.0);
+                    offerMap.put("monthlyPayment", 0.0);
+                    offerMap.put("repaymentPeriod", 0);
+                    offerMap.put("totalRepayment", 0.0);
+                    offerMap.put("bankName", "");
+                }
+            } else {
+                log.error("Missing selectedOffer in request");
                 return ResponseEntity.badRequest().body(Map.of(
                         "status", "error",
-                        "message", "Missing loanSimulation or selectedOffer"
+                        "message", "Missing selectedOffer data"
                 ));
             }
-
+            
+            // Convert to JSON strings
+            String loanSimulationJson;
+            String selectedOfferJson;
+            
+            try {
+                loanSimulationJson = objectMapper.writeValueAsString(loanSimulationMap);
+                selectedOfferJson = objectMapper.writeValueAsString(offerMap);
+            } catch (Exception e) {
+                log.error("Failed to serialize data to JSON", e);
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                        "status", "error",
+                        "message", "Failed to process data: " + e.getMessage()
+                ));
+            }
+            
+            // Create or update TempSession
+            TempSession tempSession = new TempSession();
+            tempSession.setId(tempSessionId);
+            tempSession.setLoanSimulation(loanSimulationJson);
+            tempSession.setSelectedOffer(selectedOfferJson);
+            tempSession.setCreatedAt(new Date());
+            
+            // Set expiration to 24 hours from now
+            Calendar calendar = Calendar.getInstance();
+            calendar.add(Calendar.HOUR, 24);
+            tempSession.setExpiresAt(calendar.getTime());
+            
+            try {
+                // Save with exception handling
+                TempSession savedSession = tempSessionRepository.save(tempSession);
+                log.info("Successfully saved TempSession with ID: {}", savedSession.getId());
+                
+                return ResponseEntity.ok(Map.of(
+                        "status", "success",
+                        "message", "Temporary context saved successfully",
+                        "tempSessionId", tempSessionId
+                ));
+            } catch (Exception e) {
+                log.error("Database error while saving TempSession", e);
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                        "status", "error",
+                        "message", "Database error: " + e.getMessage(),
+                        "error_details", e.getClass().getName()
+                ));
+            }
+        } catch (Exception e) {
+            log.error("Unexpected error in saveTempContext", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                    "status", "error",
+                    "message", "Server error: " + e.getMessage()
+            ));
+        }
+    }
+    
+    // Helper methods for type conversion
+    private Double getDoubleValue(Object value, Double defaultValue) {
+        if (value == null) {
+            return defaultValue;
+        }
+        
+        try {
+            if (value instanceof Number) {
+                return ((Number) value).doubleValue();
+            } else if (value instanceof String) {
+                return Double.parseDouble((String) value);
+            }
+        } catch (Exception e) {
+            log.warn("Failed to convert {} to Double, using default {}", value, defaultValue);
+        }
+        
+        return defaultValue;
+    }
+    
+    private Integer getIntValue(Object value, Integer defaultValue) {
+        if (value == null) {
+            return defaultValue;
+        }
+        
+        try {
+            if (value instanceof Number) {
+                return ((Number) value).intValue();
+            } else if (value instanceof String) {
+                return Integer.parseInt((String) value);
+            }
+        } catch (Exception e) {
+            log.warn("Failed to convert {} to Integer, using default {}", value, defaultValue);
+        }
+        
+        return defaultValue;
+    }
+    @PostMapping("/save-context")
+    public ResponseEntity<Map<String, Object>> saveLoanContext(
+            @RequestBody Map<String, Object> contextData
+    ) {
+        log.info("Received save-context payload: {}", contextData);
+        try {
+            String userId = (String) contextData.get("userId");
+            String tempSessionId = (String) contextData.get("tempSessionId");
+            Object loanSimulation = contextData.get("loanSimulation");
+            Object selectedOffer = contextData.get("selectedOffer");
+            String status = (String) contextData.get("status");
+            String createdAtStr = (String) contextData.get("createdAt");
+    
+            // Validate inputs
+            if (userId == null || userId.isEmpty()) {
+                log.error("Missing userId");
+                return ResponseEntity.badRequest().body(Map.of(
+                        "status", "error",
+                        "message", "Missing userId"
+                ));
+            }
+            if (loanSimulation == null || selectedOffer == null || status == null || createdAtStr == null) {
+                log.error("Missing required fields: loanSimulation={}, selectedOffer={}, status={}, createdAt={}",
+                        loanSimulation, selectedOffer, status, createdAtStr);
+                return ResponseEntity.badRequest().body(Map.of(
+                        "status", "error",
+                        "message", "Missing required fields"
+                ));
+            }
+    
             // Validate selectedOffer fields
             Map<String, Object> offerMap;
             try {
@@ -76,6 +282,7 @@ public class LoanApplicationController {
                 if (!offerMap.containsKey("interestRate") || !offerMap.containsKey("loanAmount") ||
                     !offerMap.containsKey("monthlyPayment") || !offerMap.containsKey("repaymentPeriod") ||
                     !offerMap.containsKey("totalRepayment") || !offerMap.containsKey("bankName")) {
+                    log.error("selectedOffer missing required fields: {}", offerMap);
                     return ResponseEntity.badRequest().body(Map.of(
                             "status", "error",
                             "message", "selectedOffer missing required fields"
@@ -88,150 +295,76 @@ public class LoanApplicationController {
                         "message", "Invalid selectedOffer format"
                 ));
             }
-
-            TempSession tempSession = new TempSession(
-                objectMapper.writeValueAsString(loanSimulation),
-                objectMapper.writeValueAsString(selectedOffer)
-            );
-            tempSessionRepository.save(tempSession);
-
-            return ResponseEntity.ok(Map.of(
-                    "status", "success",
-                    "message", "Temporary context saved successfully",
-                    "tempSessionId", tempSession.getId()
-            ));
-        } catch (Exception e) {
-            log.error("Failed to save temp context", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
-                    "status", "error",
-                    "message", "Failed to save temp context: " + e.getMessage()
-            ));
-        }
-    }
-
-    @PostMapping("/save-context")
-    public ResponseEntity<Map<String, Object>> saveLoanContext(
-            @RequestBody Map<String, Object> contextData
-    ) {
-        try {
-            final String userId = getAuthenticatedUserId();
-            String tempSessionId = (String) contextData.get("tempSessionId");
-            Object loanSimulation = contextData.get("loanSimulation");
-            Object selectedOffer = contextData.get("selectedOffer");
-
-            // If tempSessionId is provided, fetch data from temp_sessions
+    
+            // Handle TempSession if present
+            TempSession tempSession = null;
             if (tempSessionId != null && !tempSessionId.isEmpty()) {
+                log.info("Querying TempSession with id: {}", tempSessionId);
                 Optional<TempSession> tempSessionOpt = tempSessionRepository.findById(tempSessionId);
                 if (tempSessionOpt.isEmpty()) {
-                    log.error("No temp session found for tempSessionId: {} for userId: {}", tempSessionId, userId);
-                    return ResponseEntity.badRequest().body(Map.of(
-                            "status", "error",
-                            "message", "Invalid tempSessionId"
-                    ));
+                    log.warn("No temp session found for tempSessionId: {} for userId: {}", tempSessionId, userId);
+                    log.info("Continuing without temp session as we have the data in the request body");
+                    // Instead of returning error, we'll continue without the temp session
+                    // since we already have the data in the request
+                } else {
+                    tempSession = tempSessionOpt.get();
+                    log.info("Found TempSession with id: {}, createdAt: {}, expiresAt: {}", 
+                            tempSession.getId(), tempSession.getCreatedAt(), tempSession.getExpiresAt());
                 }
-                TempSession tempSession = tempSessionOpt.get();
-                loanSimulation = tempSession.getLoanSimulation() != null
-                        ? objectMapper.readValue(tempSession.getLoanSimulation(), Object.class)
-                        : loanSimulation;
-                selectedOffer = tempSession.getSelectedOffer() != null
-                        ? objectMapper.readValue(tempSession.getSelectedOffer(), Object.class)
-                        : selectedOffer;
-                // Delete temp session
-                tempSessionRepository.deleteById(tempSessionId);
-                log.info("Deleted temp session for tempSessionId: {}", tempSessionId);
             }
-
-            // Validate loanSimulation and selectedOffer
-            if (loanSimulation == null || selectedOffer == null) {
-                log.error("Missing loanSimulation or selectedOffer for userId: {}", userId);
-                return ResponseEntity.badRequest().body(Map.of(
-                        "status", "error",
-                        "message", "Missing loanSimulation or selectedOffer"
-                ));
-            }
-
-            // Validate selectedOffer fields
-            Map<String, Object> offerMap;
-            try {
-                offerMap = objectMapper.readValue(objectMapper.writeValueAsString(selectedOffer), Map.class);
-                if (!offerMap.containsKey("loanAmount") || !offerMap.containsKey("interestRate") ||
-                    !offerMap.containsKey("repaymentPeriod") || !offerMap.containsKey("monthlyPayment") ||
-                    !offerMap.containsKey("totalRepayment") || !offerMap.containsKey("bankName")) {
-                    log.error("selectedOffer missing required fields for userId: {}, offer: {}", userId, selectedOffer);
-                    return ResponseEntity.badRequest().body(Map.of(
-                            "status", "error",
-                            "message", "selectedOffer missing required fields"
-                    ));
-                }
-            } catch (Exception e) {
-                log.error("Invalid selectedOffer format for userId: {}", userId, e);
-                return ResponseEntity.badRequest().body(Map.of(
-                        "status", "error",
-                        "message", "Invalid selectedOffer format"
-                ));
-            }
-
-            // Save to user_sessions (MongoDB)
-            UserSession session = userSessionRepository.findTopByUserIdOrderByCreatedAtDesc(userId)
-                    .orElseGet(() -> {
-                        UserSession newSession = new UserSession();
-                        newSession.setUserId(userId);
-                        newSession.setApplicationStatus("DRAFT");
-                        newSession.setCreatedAt(LocalDateTime.now());
-                        return newSession;
-                    });
-
-            String loanSimulationJson = objectMapper.writeValueAsString(loanSimulation);
-            String selectedOfferJson = objectMapper.writeValueAsString(selectedOffer);
-            session.setLoanSimulation(loanSimulationJson);
-            session.setSelectedOffer(selectedOfferJson);
-            session.setUpdatedAt(LocalDateTime.now());
-            log.debug("Saving UserSession for userId: {}, selectedOffer: {}", userId, selectedOfferJson);
-            UserSession savedSession = userSessionRepository.save(session);
-            log.debug("UserSession saved for userId: {}, sessionId: {}", userId, savedSession.getId());
-
-            // Save to loan_applications (PostgreSQL)
-            LoanApplication loanApplication = applicationRepository.findTopByUserIdOrderByIdDesc(userId)
-                    .orElseGet(() -> {
-                        LoanApplication newApp = new LoanApplication();
-                        newApp.setUserId(userId);
-                        newApp.setKeycloakId(userId);
-                        newApp.setStatus("DRAFT");
-                        return newApp;
-                    });
-            loanApplication.setSimulationData(loanSimulationJson);
-            loanApplication.setOfferData(selectedOfferJson);
+    
+            // Save UserSession
+            UserSession userSession = new UserSession();
+            userSession.setUserId(userId);
+            userSession.setLoanSimulation(objectMapper.writeValueAsString(loanSimulation));
+            userSession.setSelectedOffer(objectMapper.writeValueAsString(selectedOffer));
+            userSession.setApplicationStatus(status);
+            userSession.setCreatedAt(LocalDateTime.parse(createdAtStr, DateTimeFormatter.ISO_DATE_TIME));
+            userSessionRepository.save(userSession);
+            log.info("Saved UserSession for userId: {}", userId);
+    
+            // Save LoanApplication
+            LoanApplication loanApplication = new LoanApplication();
+            loanApplication.setUserId(userId);
+            loanApplication.setSimulationData(objectMapper.writeValueAsString(loanSimulation));
+            loanApplication.setOfferData(objectMapper.writeValueAsString(selectedOffer));
+            loanApplication.setStatus(status);
+            loanApplication.setSubmissionDate(LocalDateTime.now());
+            // Set offer fields from selectedOffer
             loanApplication.setInterestRate(((Number) offerMap.get("interestRate")).doubleValue());
             loanApplication.setLoanAmount(((Number) offerMap.get("loanAmount")).doubleValue());
             loanApplication.setMonthlyPayment(((Number) offerMap.get("monthlyPayment")).doubleValue());
-            loanApplication.setRepaymentPeriod((Integer) offerMap.get("repaymentPeriod"));
+            loanApplication.setRepaymentPeriod(((Number) offerMap.get("repaymentPeriod")).intValue());
             loanApplication.setTotalRepayment(((Number) offerMap.get("totalRepayment")).doubleValue());
             loanApplication.setBankName((String) offerMap.get("bankName"));
-            log.debug("Saving LoanApplication for userId: {}", userId);
             applicationRepository.save(loanApplication);
-            log.debug("LoanApplication saved for userId: {}", userId);
-
-            log.info("Context saved for userId: {}, sessionId: {}, selectedOffer: {}", userId, savedSession.getId(), selectedOfferJson);
+            log.info("Saved LoanApplication for userId: {}", userId);
+    
+            // Delete TempSession if it exists
+            if (tempSession != null) {
+                log.info("Deleting TempSession with id: {}", tempSessionId);
+                tempSessionRepository.deleteById(tempSessionId);
+                Optional<TempSession> deletedCheck = tempSessionRepository.findById(tempSessionId);
+                if (deletedCheck.isEmpty()) {
+                    log.info("Confirmed TempSession deleted for id: {}", tempSessionId);
+                } else {
+                    log.warn("TempSession still exists after delete for id: {}", tempSessionId);
+                }
+            }
+    
             return ResponseEntity.ok(Map.of(
                     "status", "success",
-                    "message", "Context saved successfully",
-                    "sessionId", savedSession.getId()
-            ));
-        } catch (IllegalStateException e) {
-            log.error("Authentication error for save-context", e);
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
-                    "status", "error",
-                    "message", "User not authenticated"
+                    "sessionId", userSession.getId(),
+                    "message", "Context saved successfully"
             ));
         } catch (Exception e) {
-            log.error("Failed to save context for userId: unknown", e);
+            log.error("Failed to save context", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
                     "status", "error",
                     "message", "Failed to save context: " + e.getMessage()
             ));
         }
     }
-
     @GetMapping("/context")
     public ResponseEntity<Map<String, Object>> getLoanContext() {
         try {
@@ -953,6 +1086,117 @@ public class LoanApplicationController {
             ));
         }
     }
+
+    @GetMapping("/all-submissions")
+    public ResponseEntity<?> getAllSubmissions() {
+        try {
+            final String userId = getAuthenticatedUserId();
+            
+            List<LoanApplication> applications = applicationRepository.findByUserIdAndStatusOrderBySubmissionDateDesc(
+                userId, "SUBMITTED");            
+            if (applications.isEmpty()) {
+                log.info("No loan applications found for userId: {}", userId);
+                return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "data", Collections.emptyList(),
+                    "message", "No applications found"
+                ));
+            }
+
+            List<Map<String, Object>> responseData = new ArrayList<>();
+            
+            for (LoanApplication application : applications) {
+                Map<String, Object> appData = new HashMap<>();
+                appData.put("applicationId", application.getId());
+                appData.put("status", application.getStatus());
+                appData.put("submissionDate", application.getSubmissionDate());
+
+                
+                // Add loan details
+                appData.put("loanAmount", application.getLoanAmount());
+                appData.put("interestRate", application.getInterestRate());
+                appData.put("monthlyPayment", application.getMonthlyPayment());
+                appData.put("repaymentPeriod", application.getRepaymentPeriod());
+                appData.put("totalRepayment", application.getTotalRepayment());
+                appData.put("bankName", application.getBankName());
+                
+                // Parse step data safely
+                try {
+                    if (application.getStepData() != null) {
+                        Map<String, Object> stepData = objectMapper.readValue(application.getStepData(), Map.class);
+                        appData.put("stepData", stepData);
+                        
+                        // Only include fields that actually exist in step1
+                        Map<String, Object> step1Data = (Map<String, Object>) stepData.get("step1");
+                        if (step1Data != null) {
+                            appData.put("fullName", step1Data.get("fullName"));
+                            appData.put("nationalId", step1Data.get("nationalId"));
+                            appData.put("address", step1Data.get("address"));
+                            appData.put("dateOfBirth", step1Data.get("dateOfBirth"));
+                        }
+                    }
+                } catch (Exception e) {
+                    log.warn("Failed to parse stepData for applicationId: {}", application.getId(), e);
+                }
+                
+                responseData.add(appData);
+            }
+
+            log.info("Retrieved {} applications for userId: {}", applications.size(), userId);
+            return ResponseEntity.ok(Map.of(
+                "status", "success",
+                "data", responseData
+            ));
+            
+        } catch (IllegalStateException e) {
+            log.error("Authentication error during applications retrieval", e);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
+                "status", "error",
+                "message", "User not authenticated"
+            ));
+        } catch (Exception e) {
+            log.error("Failed to retrieve applications for userId: unknown", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                "status", "error",
+                "message", "Failed to retrieve applications: " + e.getMessage()
+            ));
+        }
+    }
+
+    @GetMapping("/documents/{filename:.+}")
+    public ResponseEntity<Resource> serveFile(@PathVariable String filename) {
+        try {
+            // Create path to the file
+            Path filePath = Paths.get(uploadDirectory).resolve(filename).normalize();
+            Resource resource = new UrlResource(filePath.toUri());
+            
+            if (resource.exists() && resource.isReadable()) {
+                // Determine content type dynamically
+                String contentType = determineContentType(filename);
+                
+                return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                    .contentType(MediaType.parseMediaType(contentType))
+                    .body(resource);
+            } else {
+                log.error("Could not read file: {}", filename);
+                return ResponseEntity.notFound().build();
+            }
+        } catch (IOException e) {
+            log.error("Error serving file: {}", filename, e);
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    // Helper method to determine content type
+    private String determineContentType(String filename) {
+        // Get content type based on file extension
+        return MediaTypeFactory.getMediaType(filename)
+            .map(MediaType::toString)
+            .orElse(MediaType.APPLICATION_OCTET_STREAM_VALUE);
+    }
+
+    
 
     @PutMapping("/update/{applicationId}")
     public ResponseEntity<?> updateApplication(

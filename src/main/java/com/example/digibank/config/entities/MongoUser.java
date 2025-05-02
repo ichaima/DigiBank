@@ -1,9 +1,11 @@
 package com.example.digibank.config.entities;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document(collection = "users")
+@CompoundIndex(def = "{'keycloakId': 1}", unique = true)
 public class MongoUser {
     @Id
     private String id;

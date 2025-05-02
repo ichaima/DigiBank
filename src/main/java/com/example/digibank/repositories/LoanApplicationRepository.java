@@ -10,4 +10,7 @@ public interface LoanApplicationRepository extends JpaRepository<LoanApplication
     Optional<LoanApplication> findTopByUserIdAndStatusOrderByIdDesc(String userId, String status);
     Optional<LoanApplication> findTopByUserIdAndStatusOrderBySubmissionDateDesc(String userId, String status);
     List<LoanApplication> findByUserIdAndStatus(String userId, String status);
+    List<LoanApplication> findByUserIdOrderBySubmissionDateDesc(String userId);
+    List<LoanApplication> findByUserIdAndStatusOrderBySubmissionDateDesc(String userId, String status);
+
 }

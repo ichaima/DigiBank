@@ -39,6 +39,9 @@ public class UserSession {
     @Field("updated_at")
     private LocalDateTime updatedAt;
 
+    @Field("is_active")
+    private Boolean isActive = true;
+
     public UserSession() {
         this.id = UUID.randomUUID().toString();
         this.createdAt = LocalDateTime.now();
@@ -57,6 +60,15 @@ public class UserSession {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }
+
+    public void mergeFrom(TempSession tempSession) {
+        if (tempSession != null) {
+            this.setLoanSimulation(tempSession.getLoanSimulation());
+            this.setSelectedOffer(tempSession.getSelectedOffer());
+            this.setUpdatedAt(LocalDateTime.now());
+        }
+    }
+
 
     // Getters and Setters
     public String getId() { return id; }

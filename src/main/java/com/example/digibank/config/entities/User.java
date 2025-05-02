@@ -5,7 +5,10 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Entity
-@Table(name = "users")
+@Table(name = "users", uniqueConstraints = {
+    @UniqueConstraint(columnNames = "keycloakId"),
+    @UniqueConstraint(columnNames = "email")
+})
 @Getter
 @Setter
 public class User {

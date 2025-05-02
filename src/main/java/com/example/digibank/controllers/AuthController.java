@@ -16,6 +16,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.core.ParameterizedTypeReference;
 
 import javax.validation.Valid;
@@ -217,14 +218,15 @@ public class AuthController {
                         .body(Map.of("status", "error", "message", "UserId could not be extracted"));
                 }
 
-                User user = userRepository.findByKeycloakId(keycloakId);
-                if (user == null) {
+                Optional<User> userOpt = userRepository.findByKeycloakId(keycloakId);
+                if (userOpt.isEmpty()) {
                     return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(Map.of("status", "error", "message", "User not found in database"));
                 }
+                User user = userOpt.get();
 
-                UserSession session = userSessionRepository.findOneByUserId(keycloakId)
-                    .orElse(new UserSession(keycloakId, null, null, "DRAFT"));
+                UserSession session = userSessionRepository.findLatestByUserId(keycloakId)
+                .orElseGet(() -> new UserSession(keycloakId, null, null, "DRAFT"));
 
                 boolean isLoanApplication = request.getSelectedOffer() != null || request.getTempSessionId() != null;
                 if (isLoanApplication) {
@@ -233,9 +235,8 @@ public class AuthController {
                         Optional<TempSession> tempSessionOpt = tempSessionRepository.findById(request.getTempSessionId());
                         if (tempSessionOpt.isPresent()) {
                             TempSession tempSession = tempSessionOpt.get();
-                            session.setLoanSimulation(tempSession.getLoanSimulation());
-                            session.setSelectedOffer(tempSession.getSelectedOffer());
-                            tempSessionRepository.deleteById(request.getTempSessionId()); // Clean up
+                            session.mergeFrom(tempSession); // Use the new merge method
+                            tempSessionRepository.deleteByIdWithLogging(request.getTempSessionId());
                         }
                     }
                     // Override with request data if provided
@@ -327,4 +328,191 @@ public class AuthController {
                 .body(Map.of("status", "error", "message", "Refresh failed: " + e.getMessage()));
         }
     }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> request) {
+        try {
+            String email = request.get("email");
+            if (email == null || email.trim().isEmpty()) {
+                return ResponseEntity.badRequest()
+                    .body(Map.of("status", "error", "message", "Email is required"));
+            }
+    
+            // Step 0: if user not in our database, still return success
+            if (!userRepository.existsByEmail(email)) {
+                return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "If the email exists, password reset instructions have been sent"
+                ));
+            }
+    
+            String adminToken = getAdminAccessToken();
+    
+            // Step 1: Get Keycloak user by email
+            HttpHeaders headers = new HttpHeaders();
+            headers.setBearerAuth(adminToken);
+            HttpEntity<Void> entity = new HttpEntity<>(headers);
+    
+            ResponseEntity<List<Map<String, Object>>> response = restTemplate.exchange(
+                keycloakServerUrl + "/admin/realms/" + realm + "/users?email=" + email,
+                HttpMethod.GET,
+                entity,
+                new ParameterizedTypeReference<List<Map<String, Object>>>() {}
+            );
+    
+            // Safely extract body
+            List<Map<String, Object>> users = response.getBody();
+            if (users == null || users.isEmpty()) {
+                // no Keycloak user found → same success response
+                return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "If the email exists, password reset instructions have been sent"
+                ));
+            }
+    
+            String userId = String.valueOf(users.get(0).get("id"));
+    
+            // Step 2: Send reset-email action
+            HttpHeaders resetHeaders = new HttpHeaders();
+            resetHeaders.setContentType(MediaType.APPLICATION_JSON);
+            resetHeaders.setBearerAuth(adminToken);
+
+            // 1) Build the URL with the required query parameters
+            String url = UriComponentsBuilder
+            .fromUriString(keycloakServerUrl + "/admin/realms/" + realm
+                + "/users/" + userId + "/execute-actions-email")
+            .queryParam("client_id", clientId)
+            .queryParam("redirect_uri", "http://localhost:4200/login?resetSuccess=true")
+            .queryParam("lifespan", 300)
+            .build()
+            .toString();
+        
+
+            // 2) The request body is simply a JSON array of action names
+            List<String> actions = List.of("UPDATE_PASSWORD");
+
+            // 3) Wrap it in an HttpEntity
+            HttpEntity<List<String>> resetEntity = new HttpEntity<>(actions, resetHeaders);
+
+            // 4) Make the PUT call
+            ResponseEntity<String> resetResponse = restTemplate.exchange(
+                url,
+                HttpMethod.PUT,
+                resetEntity,
+                String.class
+            );
+
+            if (resetResponse.getStatusCode().is2xxSuccessful()) {
+                return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "Password reset instructions have been sent to your email"
+                ));
+            }
+
+            // Fallback on error
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("status", "error",
+                            "message", "Failed to send password reset email"));
+
+    
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("status", "error",
+                             "message", "Password reset request failed: " + e.getMessage()));
+        }
+    }
+    
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> request) {
+        try {
+            String token = request.get("token");
+            String newPassword = request.get("newPassword");
+            
+            if (token == null || token.trim().isEmpty()) {
+                return ResponseEntity.badRequest()
+                    .body(Map.of("status", "error", "message", "Reset token is required"));
+            }
+            
+            if (newPassword == null || newPassword.trim().isEmpty()) {
+                return ResponseEntity.badRequest()
+                    .body(Map.of("status", "error", "message", "New password is required"));
+            }
+
+            // Validate the token by making a request to Keycloak
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+
+            MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+            body.add("token", token);
+            body.add("client_id", clientId);
+
+            HttpEntity<MultiValueMap<String, String>> entity = new HttpEntity<>(body, headers);
+
+            try {
+                ResponseEntity<Map<String, Object>> tokenResponse = restTemplate.exchange(
+                    keycloakServerUrl + "/realms/" + realm + "/protocol/openid-connect/token/introspect",
+                    HttpMethod.POST,
+                    entity,
+                    new ParameterizedTypeReference<>() {}
+                );
+
+                Map<String, Object> responseBody = tokenResponse.getBody();
+                if (responseBody == null || !(Boolean)responseBody.getOrDefault("active", false)) {
+                    return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("status", "error", "message", "Invalid or expired reset token"));
+                }
+
+                String userId = responseBody.get("sub").toString();
+
+                // Get admin token
+                String adminToken = getAdminAccessToken();
+                
+                // Update password
+                HttpHeaders resetHeaders = new HttpHeaders();
+                resetHeaders.setContentType(MediaType.APPLICATION_JSON);
+                resetHeaders.setBearerAuth(adminToken);
+
+                Map<String, Object> passwordPayload = new HashMap<>();
+                passwordPayload.put("type", "password");
+                passwordPayload.put("value", newPassword);
+                passwordPayload.put("temporary", false);
+
+                List<Map<String, Object>> credentials = new ArrayList<>();
+                credentials.add(passwordPayload);
+
+                Map<String, Object> userPayload = new HashMap<>();
+                userPayload.put("credentials", credentials);
+
+                HttpEntity<Map<String, Object>> resetEntity = new HttpEntity<>(userPayload, resetHeaders);
+
+                ResponseEntity<String> resetResponse = restTemplate.exchange(
+                    keycloakServerUrl + "/admin/realms/" + realm + "/users/" + userId,
+                    HttpMethod.PUT,
+                    resetEntity,
+                    String.class
+                );
+
+                if (resetResponse.getStatusCode().is2xxSuccessful()) {
+                    return ResponseEntity.ok(Map.of(
+                        "status", "success",
+                        "message", "Password has been reset successfully",
+                        "redirectUrl", "http://localhost:4200/login?resetSuccess=true" // Add this
+
+                    ));
+                }
+
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("status", "error", "message", "Failed to reset password"));
+
+            } catch (Exception e) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("status", "error", "message", "Invalid or expired reset token"));
+            }
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("status", "error", "message", "Password reset failed: " + e.getMessage()));
+        }
+    }
+    
 }
