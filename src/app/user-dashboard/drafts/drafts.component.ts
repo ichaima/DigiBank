@@ -1,10 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { RouterModule } from '@angular/router';
-import { FormsModule } from '@angular/forms'; 
 import { CommonModule } from '@angular/common';
 import { LoanApplicationService } from '@app/services/loan-application.service';
-
+import { MatIconModule } from '@angular/material/icon';
 
 interface Document {
   type: string;
@@ -24,7 +23,7 @@ interface Draft {
 @Component({
   selector: 'app-drafts',
   standalone: true,
-  imports: [FormsModule, CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, MatIconModule],
   templateUrl: './drafts.component.html',
   styleUrls: ['./drafts.component.css'],
 })
@@ -75,7 +74,10 @@ export class DraftsComponent implements OnInit {
     if (route) {
       this.loanAppService.restoreDraft(draftId).subscribe({
         next: () => {
-          this.router.navigate([route], { queryParams: { draftId } });
+          this.router.navigate([route], { 
+            queryParams: { draftId },
+            state: { fromDrafts: true }
+          });
         },
         error: (err) => {
           console.error('Failed to restore draft:', err);
@@ -87,17 +89,39 @@ export class DraftsComponent implements OnInit {
   }
 
   deleteDraft(draftId: string) {
-    this.loanAppService.deleteDraft(draftId).subscribe({
-      next: () => {
-        this.loadDrafts();
-      },
-      error: (err) => {
-        console.error('Failed to delete draft:', err);
-      },
-  });
+    if (confirm('Are you sure you want to delete this draft? This action cannot be undone.')) {
+      this.loanAppService.deleteDraft(draftId).subscribe({
+        next: () => {
+          this.loadDrafts();
+        },
+        error: (err) => {
+          console.error('Failed to delete draft:', err);
+        },
+      });
+    }
   }
 
   getProgress(step: number): number {
-    return Math.round((step / 3) * 100); // Adjusted for 3 steps
+    return Math.round((step / 3) * 100);
+  }
+
+  getStepName(step: number): string {
+    const steps = {
+      1: 'Personal Information',
+      2: 'Employment Details',
+      3: 'Financial Information'
+    };
+    return steps[step as keyof typeof steps] || 'Step ' + step;
+  }
+
+  getPurposeDisplayName(purposeKey: string): string {
+    const purposeMap: Record<string, string> = {
+      'debt_consolidation': 'Debt Consolidation',
+      'home_improvement': 'Home Improvement',
+      'medical': 'Medical Expenses',
+      'education': 'Education',
+      'other': 'Other Purpose'
+    };
+    return purposeMap[purposeKey] || purposeKey;
   }
 }

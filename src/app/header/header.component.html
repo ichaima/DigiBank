@@ -1,14 +1,106 @@
-<header class="header">
-  <div class="header-content">
-      <div class="logo">
-          <img src="assets/img/digibanklogo.png" alt="DigiBank Logo" />
-          <span>DigiBank</span>
+<header class="sticky top-0 z-50 bg-navy-800 text-beige-100 shadow-md transition-all duration-300" [ngClass]="{'bg-opacity-95 backdrop-blur-sm': isScrolled}">
+  <div class="container mx-auto px-6 py-3 flex justify-between items-center">
+    <!-- Logo -->
+    <div class="flex items-center">
+      <span class="text-2xl font-bold text-gold-400" style="font-family: 'Playfair Display', serif; 
+        background: linear-gradient(to right, #D4AF37, #F1CF65);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.15);">
+        DigiBank
+      </span>
+    </div>
+    
+    <!-- Navigation -->
+    <nav class="hidden md:flex items-center space-x-8">
+      <a href="#" class="relative group hover:text-gold-300 transition-colors duration-200">
+        <span>Home</span>
+        <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-gold-300 group-hover:w-full transition-all duration-300"></span>
+      </a>
+      <a href="#features" class="relative group hover:text-gold-300 transition-colors duration-200">
+        <span>Features</span>
+        <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-gold-300 group-hover:w-full transition-all duration-300"></span>
+      </a>
+      <a href="#how-it-works" class="relative group hover:text-gold-300 transition-colors duration-200">
+        <span>How It Works</span>
+        <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-gold-300 group-hover:w-full transition-all duration-300"></span>
+      </a>
+      <a href="#faq" class="relative group hover:text-gold-300 transition-colors duration-200">
+        <span>FAQ</span>
+        <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-gold-300 group-hover:w-full transition-all duration-300"></span>
+      </a>
+      
+      <!-- User Dropdown -->
+      <div *ngIf="isLoggedIn" class="relative ml-4">
+        <button (click)="toggleDropdown()" class="flex items-center space-x-2 focus:outline-none group">
+          <div class="relative">
+            <i class="fas fa-user-circle text-2xl text-gold-300 group-hover:text-gold-200 transition-colors"></i>
+            <span class="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-navy-800"></span>
+          </div>
+          <span class="font-medium">{{ userName }}</span>
+          <i class="fas fa-chevron-down text-xs transition-transform duration-200" [ngClass]="{'rotate-180': showDropdown}"></i>
+        </button>
+        <div *ngIf="showDropdown" @dropdownAnimation class="absolute right-0 mt-2 w-56 bg-white text-navy-800 rounded-lg shadow-xl py-1 overflow-hidden">
+          <a (click)="navigateToDrafts()" class="flex items-center px-4 py-3 hover:bg-beige-100 cursor-pointer transition-colors">
+            <i class="fas fa-file-alt mr-3 text-gold-400"></i>
+            <span>Drafts</span>
+          </a>
+          <a routerLink="/user-dashboard/applications" class="flex items-center px-4 py-3 hover:bg-beige-100 transition-colors">
+            <i class="fas fa-file-invoice-dollar mr-3 text-gold-400"></i>
+            <span>Applications</span>
+          </a>
+          <a routerLink="/user-dashboard/profile" class="flex items-center px-4 py-3 hover:bg-beige-100 transition-colors">
+            <i class="fas fa-user mr-3 text-gold-400"></i>
+            <span>Profile</span>
+          </a>
+          <div class="border-t border-beige-200 my-1"></div>
+          <a (click)="logout()" class="flex items-center px-4 py-3 hover:bg-beige-100 cursor-pointer transition-colors">
+            <i class="fas fa-sign-out-alt mr-3 text-gold-400"></i>
+            <span>Logout</span>
+          </a>
+        </div>
       </div>
-      <nav class="nav-links">
-          <a href="#" class="nav-item"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
-          <a href="#" class="nav-item"><i class="fas fa-briefcase"></i> Applications</a>
-          <a href="#" class="nav-item"><i class="fas fa-chart-line"></i> Insights</a>
-          <a href="#" class="nav-item"><i class="fas fa-headset"></i> Support</a>
-      </nav>
+      
+      <!-- Login/Signup -->
+      <div *ngIf="!isLoggedIn" class="flex space-x-3 ml-4">
+        <a href="/login" class="px-5 py-2 rounded-md font-medium bg-gradient-to-r from-gold-400 to-gold-300 text-navy-800 hover:from-gold-300 hover:to-gold-200 transition-all shadow-md hover:shadow-lg">
+          Login
+        </a>
+        <a href="/signup" class="px-5 py-2 rounded-md font-medium border border-gold-400 text-gold-300 hover:bg-gold-400 hover:bg-opacity-10 transition-colors">
+          Sign Up
+        </a>
+      </div>
+    </nav>
+    
+    <!-- Mobile Menu Button -->
+    <button class="md:hidden text-gold-300 focus:outline-none" (click)="toggleMobileMenu()">
+      <i class="fas fa-bars text-2xl"></i>
+    </button>
+  </div>
+  
+  <!-- Mobile Menu -->
+  <div *ngIf="mobileMenuOpen" class="md:hidden bg-navy-700 px-6 py-4" @mobileMenuAnimation>
+    <div class="flex flex-col space-y-4">
+      <a href="#" class="text-beige-100 hover:text-gold-300 transition-colors">Home</a>
+      <a href="#features" class="text-beige-100 hover:text-gold-300 transition-colors">Features</a>
+      <a href="#how-it-works" class="text-beige-100 hover:text-gold-300 transition-colors">How It Works</a>
+      <a href="#faq" class="text-beige-100 hover:text-gold-300 transition-colors">FAQ</a>
+      
+      <div *ngIf="isLoggedIn" class="pt-4 border-t border-navy-600">
+        <a (click)="navigateToDrafts()" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors cursor-pointer">Drafts</a>
+        <a routerLink="/user-dashboard/applications" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors">Applications</a>
+        <a routerLink="/user-dashboard/profile" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors">Profile</a>
+        <a (click)="logout()" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors cursor-pointer">Logout</a>
+      </div>
+      
+      <div *ngIf="!isLoggedIn" class="flex space-x-3 pt-4 border-t border-navy-600">
+        <a href="/login" class="flex-1 text-center py-2 rounded-md font-medium bg-gradient-to-r from-gold-400 to-gold-300 text-navy-800">
+          Login
+        </a>
+        <a href="/signup" class="flex-1 text-center py-2 rounded-md font-medium border border-gold-400 text-gold-300">
+          Sign Up
+        </a>
+      </div>
+    </div>
   </div>
 </header>

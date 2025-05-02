@@ -1,203 +1,31 @@
-/* RESET */
-html, body {
-    margin: 0;
-    padding: 0;
-    font-family: 'Helvetica Neue', sans-serif;
-    min-height: 100vh; /* Ensure full viewport height */
-    box-sizing: border-box;
-    position: relative;
-    overflow-x: hidden; /* Prevent horizontal scroll */
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-attachment: fixed; /* Keep the background fixed */
-  }
-  
-  .main-content {
-    background-color: rgba(242, 247, 253, 0.89); /* Your desired background color */
-    min-height: calc(100vh - 120px); /* Adjust height to account for header and footer */
-    padding-top: 0px; /* Space for fixed header */
-    padding-bottom: 0px; /* Space for fixed footer */
-  }
-  
-  /* HEADER */
-  .header {
-    position: fixed;
-    top: 0;
-    left: 0%;
-    width: 96%; /* Reduced width */
-    background-color: rgba(255, 254, 255, 1);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    padding: 15px 30px;
-    border-radius: 5px;
-    display: flex;
-    justify-content: center;
-    z-index: 999;
-  }
-  
-  .header-content {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-  }
-  
-  .logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  
-  .logo img {
-    width: 22px;
-    height: 22px;
-  }
-  
-  .logo span {
-    font-size: 16px;
-    font-weight: bold;
-    color: #4d5b62;
-  }
-  
-  .nav-links {
-    display: flex;
-    gap: 30px;
-  }
-  
-  .nav-links a {
-    color: rgba(0, 0, 0, 0.49);
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 16px;
-  }
-  
-  
-/* GET STARTED BUTTON */
-.get-started-btn {
-  background-color: #d1d5da;
-  color: #ffffff;
-  border-radius: 100px;
-  padding: 12px 24px;
-  font-size: 16px;
-  border: none;
-  cursor: pointer;
-  font-weight: bold;
-  margin-top: 10px; /* Adds some space between the where banking text and the button */
-}
-  
-  /* SHINING EFFECT ON HOVER */
-  .btn:hover {
-    transform: scale(1.05);
-    box-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
-  }
-  
-  /* SHINING EFFECT ON CLICK */
-  .btn:active {
-    transform: scale(0.95);
-    box-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
-  }
-  
-  /* SHINING ANIMATION */
-  .btn::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 300%;
-    height: 300%;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 70%);
-    transform: translate(-50%, -50%) scale(0);
-    transition: transform 0.5s ease;
-    pointer-events: none;
-  }
-  
-  /* HERO SECTION */
-  .container {
-    padding-top: 120px; /* Space for fixed header */
-    text-align: center;
-  }
-  
-  .hero {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 50px;
-    padding: 50px 80px;
-    padding-top: 20px;
-  }
-  
-  .hero-text {
-    max-width: 50%;
-    margin-top: -100px;
-  }
-  
-/* HERO TEXT */
-.hero-text h1 {
-  font-size: 50px;
-  font-weight: bold;
-  color: rgba(16, 44, 87, 1);
-  margin-bottom: 40px; /* Increased spacing between the welcome text and the where banking text */
+
+/* Custom pastel palette */
+:root {
+  --navy-100: #E6ECF5;
+  --navy-200: #B0C4DE;
+  --navy-800: #1E3A8A;
+  --beige-100: #FAF0E6;
+  --beige-200: #F5E6D3;
+  --gold-400: #D4A017;
+  --gold-500: #B89714;
+  --slate-600: #64748B;
 }
 
-.hero-text p {
-  font-size: 22px;
-  color: #000000b0;
-  margin-bottom: 40px; /* Increased spacing between the where banking text and the get started button */
+.logo-gradient {
+  text-shadow: 0 2px 4px rgba(0,0,0,0.08);
 }
-  
-  .get-started-btn {
-    background-color: #d1d5da;
-    color: #ffffff;
-    border-radius: 100px;
-    padding: 12px 24px;
-    font-size: 16px;
-    border: none;
-    cursor: pointer;
-    font-weight: bold;
-  }
-  
-  /* HERO IMAGE */
-  .hero-image img {
-    width: 500px;
-    height: 480px;
-  }
-  
-  /* FOOTER */
-  .footer {
-    position: fixed;
-    bottom: 0;
-    left: 0%;
-    width: 96%; /* Reduced width */
-    background-color: rgba(255, 254, 255, 1);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    padding: 10px 30px;
-    border-radius: 5px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    z-index: 999;
 
-  }
-  
-  .footer-content {
-    display: flex;
-    width: 100%;
-    justify-content: space-between;
-    align-items: center;
-  }
-  
-  .footer .left {
-    font-size: 14px;
-    color: #4d5b62;
-  }
-  
-  .footer .footer-links {
-    display: flex;
-    gap: 15px;
-  }
-  
-  .footer .footer-links a {
-    color: #4d5b62;
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 14px;
-  }
+body {
+  font-family: 'Inter', sans-serif;
+}
+
+#particles-js {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+h1, h2, h3, .logo {
+  font-family: 'Playfair Display', serif;
+}

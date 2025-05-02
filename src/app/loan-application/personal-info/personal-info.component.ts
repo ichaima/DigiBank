@@ -6,6 +6,17 @@ import { LoanApplicationService } from '../../services/loan-application.service'
 import { createWorker, PSM } from 'tesseract.js';
 import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
 
+// Add these at the top of your component file
+interface OcrProcessingState {
+  filling: boolean;
+  filled: boolean;
+}
+
+type OcrField = 'fullName' | 'dateOfBirth' | 'nationalId' | 'address' | 'maritalStatus';
+
+type OcrProcessingStates = {
+  [key in OcrField]: OcrProcessingState;
+};
 @Component({
   selector: 'app-personal-info',
   standalone: true,
@@ -25,6 +36,13 @@ export class PersonalInfoComponent implements OnInit {
   uploadSuccess: boolean = false;
   idCardFile: File | null = null;
   isLoading: boolean = false;
+  ocrProcessingStates: OcrProcessingStates = {
+    fullName: { filling: false, filled: false },
+    dateOfBirth: { filling: false, filled: false },
+    nationalId: { filling: false, filled: false },
+    address: { filling: false, filled: false },
+    maritalStatus: { filling: false, filled: false }
+  };
 
   constructor(
     private fb: FormBuilder,
@@ -63,6 +81,46 @@ export class PersonalInfoComponent implements OnInit {
       }
     });
   }
+
+  // Drag and drop handlers
+onDragOver(event: DragEvent) {
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.dataTransfer) {
+    event.dataTransfer.dropEffect = 'copy';
+  }
+}
+
+onDragLeave(event: DragEvent) {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+onDrop(event: DragEvent) {
+  event.preventDefault();
+  event.stopPropagation();
+  
+  if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
+    const file = event.dataTransfer.files[0];
+    const fileInput = {
+      target: {
+        files: [file]
+      }
+    } as unknown as Event;
+    this.onFileChange(fileInput);
+  }
+}
+
+clearFile() {
+  this.selectedFileName = '';
+  this.ocrError = null;
+  this.ocrConfidence = null;
+  this.isProcessing = false;
+  this.personalInfoForm.patchValue({
+    idCardUrl: '',
+    idCardMetadata: null
+  });
+}
 
   dateOfBirthValidator() {
     return (control: any) => {
@@ -117,18 +175,23 @@ export class PersonalInfoComponent implements OnInit {
   }
 
   onFileChange(event: any) {
-    const file = event.target.files?.[0];
+    const file = event.target.files?.[0] || (event.dataTransfer?.files?.[0]);
     if (!file) {
       this.snackBar.open('No file selected', 'Close', { duration: 3000 });
       return;
     }
-
+  
+    // Check file size (5MB max)
+    if (file.size > 5 * 1024 * 1024) {
+      this.snackBar.open('File size exceeds 5MB limit', 'Close', { duration: 3000 });
+      return;
+    }
+  
     this.selectedFileName = file.name;
-    this.uploadSuccess = true;
     this.isProcessing = true;
     this.ocrError = null;
     this.idCardFile = file;
-
+  
     if (file.type.startsWith('image/')) {
       this.processIdCardWithOCR(file);
     } else {
@@ -139,28 +202,30 @@ export class PersonalInfoComponent implements OnInit {
 
   async processIdCardWithOCR(file: File) {
     try {
+
+      (Object.keys(this.ocrProcessingStates) as OcrField[]).forEach(key => {
+        this.ocrProcessingStates[key] = { filling: false, filled: false };
+      });
       const worker = await createWorker();
       await worker.load();
       await worker.reinitialize('eng');
-
+  
       await worker.setParameters({
         tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789PAK/-< ',
         tessedit_pageseg_mode: '6' as PSM,
         preserve_interword_spaces: '1',
       });
-
-      const {
-        data: { text, confidence },
-      } = await worker.recognize(file);
+  
+      const { data: { text, confidence } } = await worker.recognize(file);
       this.ocrConfidence = confidence ?? null;
       await worker.terminate();
-
-      console.log('RAW OCR TEXT:', text);
-
+  
       const extractedData = this.parsePakistaniID(text);
-      this.personalInfoForm.patchValue(extractedData);
+  
+      // Animate field filling one by one
+      await this.animateFieldFilling(extractedData);
+  
       this.ocrSuccess = true;
-
       this.uploadIdCard(file);
     } catch (err) {
       console.error('OCR Error:', err);
@@ -171,7 +236,30 @@ export class PersonalInfoComponent implements OnInit {
       this.isProcessing = false;
     }
   }
-
+  private async animateFieldFilling(extractedData: any) {
+    const fields: OcrField[] = ['fullName', 'dateOfBirth', 'nationalId', 'address'];
+    const delay = 500; // milliseconds between fields
+    
+    for (const field of fields) {
+      if (extractedData[field]) {
+        // Start filling animation
+        this.ocrProcessingStates[field].filling = true;
+        
+        // Wait for animation to be visible
+        await new Promise(resolve => setTimeout(resolve, 300));
+        
+        // Update the field value - use string literal for form control name
+        this.personalInfoForm.get(field as string)?.setValue(extractedData[field]);
+        
+        // Mark as filled and stop filling animation
+        this.ocrProcessingStates[field].filled = true;
+        this.ocrProcessingStates[field].filling = false;
+        
+        // Pause before next field
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+  }
   uploadIdCard(file: File) {
     this.isLoading = true;
     this.loanAppService.uploadIdCard(file).subscribe({
@@ -378,6 +466,7 @@ export class PersonalInfoComponent implements OnInit {
       },
     });
   }
+  
 
   goBack() {
     this.router.navigate(['/offers']);

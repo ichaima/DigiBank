@@ -5,6 +5,18 @@ import { CommonModule } from '@angular/common';
 import { LoanApplicationService } from '../../services/loan-application.service';
 import { createWorker, OEM, PSM } from 'tesseract.js';
 
+interface OcrProcessingState {
+  filling: boolean;
+  filled: boolean;
+}
+
+type OcrField = 'companyName' | 'jobTitle' | 'monthlyIncome';
+
+type OcrProcessingStates = {
+  [key in OcrField]: OcrProcessingState;
+};
+
+
 @Component({
   selector: 'app-employment-info',
   standalone: true,
@@ -23,6 +35,11 @@ export class EmploymentInfoComponent implements OnInit {
   draftId: string | null = null;
   selectedOffer: any = null;
   isLoading: boolean = false;
+  ocrProcessingStates: OcrProcessingStates = {
+    companyName: { filling: false, filled: false },
+    jobTitle: { filling: false, filled: false },
+    monthlyIncome: { filling: false, filled: false }
+  };
 
   constructor(
     private fb: FormBuilder,
@@ -100,14 +117,19 @@ export class EmploymentInfoComponent implements OnInit {
       this.ocrError = '❌ No file selected';
       return;
     }
-
+  
     this.selectedFileName = file.name;
     this.uploadSuccess = true;
     this.isProcessing = true;
     this.ocrError = null;
     this.payslipFile = file;
-
+  
     try {
+      // Reset OCR states
+      Object.keys(this.ocrProcessingStates).forEach(key => {
+        this.ocrProcessingStates[key as OcrField] = { filling: false, filled: false };
+      });
+  
       const uploadResponse = await this.loanAppService.uploadDocument(file, 'payslip').toPromise();
       
       this.employmentInfoForm.patchValue({
@@ -120,32 +142,28 @@ export class EmploymentInfoComponent implements OnInit {
           uploadDate: new Date().toISOString(),
         },
       });
-
+  
       const worker = await createWorker();
       await worker.load();
       await worker.reinitialize('eng');
-
+  
       await worker.setParameters({
         tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
         preserve_interword_spaces: '1',
         tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-:,.\n ',
       });
-
-      const {
-        data: { text, confidence },
-      } = await worker.recognize(file);
+  
+      const { data: { text, confidence } } = await worker.recognize(file);
       this.ocrConfidence = confidence;
       await worker.terminate();
-
+  
       console.log('RAW OCR TEXT:', text);
-
+  
       const extractedData = this.parseSalarySlip(text);
       
-      this.employmentInfoForm.patchValue({
-        companyName: extractedData.companyName || this.employmentInfoForm.get('companyName')?.value,
-        jobTitle: extractedData.jobTitle || this.employmentInfoForm.get('jobTitle')?.value,
-        monthlyIncome: extractedData.monthlyIncome || this.employmentInfoForm.get('monthlyIncome')?.value,
-      });
+      // Animate field filling
+      await this.animateFieldFilling(extractedData);
+  
     } catch (err) {
       console.error('OCR Error:', err);
       this.ocrError = '❌ OCR failed. Please enter manually.';
@@ -153,6 +171,89 @@ export class EmploymentInfoComponent implements OnInit {
       this.isProcessing = false;
     }
   }
+  private async animateFieldFilling(extractedData: any) {
+    const fields: OcrField[] = ['companyName', 'jobTitle', 'monthlyIncome'];
+    const delay = 500; // milliseconds between fields
+    
+    for (const field of fields) {
+      if (extractedData[field]) {
+        // Start filling animation
+        this.ocrProcessingStates[field].filling = true;
+        
+        // Wait for animation to be visible
+        await new Promise(resolve => setTimeout(resolve, 300));
+        
+        // Update the field value
+        this.employmentInfoForm.get(field)?.setValue(extractedData[field]);
+        
+        // Mark as filled and stop filling animation
+        this.ocrProcessingStates[field].filled = true;
+        this.ocrProcessingStates[field].filling = false;
+        
+        // Pause before next field
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+  }
+  // Add these methods to handle drag and drop functionality
+onDragOver(event: DragEvent) {
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.dataTransfer) {
+    event.dataTransfer.dropEffect = 'copy';
+  }
+}
+
+onDragLeave(event: DragEvent) {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+onDrop(event: DragEvent) {
+  event.preventDefault();
+  event.stopPropagation();
+  
+  if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
+    const file = event.dataTransfer.files[0];
+    const fileInput = {
+      target: {
+        files: [file]
+      }
+    } as unknown as Event;
+    this.onFileSelected(fileInput);
+  }
+}
+
+// Add this method to clear the selected file
+clearFile() {
+  this.selectedFileName = '';
+  this.ocrError = null;
+  this.ocrConfidence = null;
+  this.isProcessing = false;
+  this.payslipFile = null;
+  this.uploadSuccess = false;
+  
+  // Reset OCR processing states
+  Object.keys(this.ocrProcessingStates).forEach(key => {
+    this.ocrProcessingStates[key as OcrField] = { filling: false, filled: false };
+  });
+
+  // Clear the form fields that might have been auto-filled
+  this.employmentInfoForm.patchValue({
+    companyName: '',
+    jobTitle: '',
+    monthlyIncome: null,
+    payslipUrl: '',
+    payslipMetadata: null
+  });
+
+  // Reset the file input element
+  const fileInput = document.getElementById('payslipUpload') as HTMLInputElement;
+  if (fileInput) {
+    fileInput.value = '';
+  }
+}
+  
 
   private parseSalarySlip(text: string): {
     companyName: string;

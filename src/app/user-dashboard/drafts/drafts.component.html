@@ -1,29 +1,136 @@
-<!-- src/app/drafts/drafts.component.html -->
-<div class="drafts-container">
-  <div class="header">
-    <h1>Drafts</h1>
-    <p>Continue or delete your unfinished loan applications.</p>
-  </div>
-  <div *ngIf="!drafts.length" class="no-drafts">No drafts available.</div>
-  <div class="drafts-list" *ngIf="drafts.length > 0">
-    <div class="draft-card" *ngFor="let draft of drafts">
-      <div class="draft-header">
-        <h3>Loan Application Draft</h3>
-        <span class="status in-progress">In Progress</span>
+<!-- drafts.component.html -->
+<div class="drafts-container bg-gradient-to-b from-beige-50 to-beige-100 min-h-screen py-8 md:py-12 px-4 sm:px-6">
+  <div class="container mx-auto max-w-6xl">
+    <!-- Header -->
+    <div class="text-center mb-12 animate-fade-in">
+      <h1 class="text-3xl md:text-4xl font-bold text-navy-800 mb-3" style="font-family: 'Playfair Display', serif;">
+        Your Draft Applications
+      </h1>
+      <p class="text-lg text-slate-600 max-w-2xl mx-auto">
+        Continue or manage your unfinished loan applications. Your progress is automatically saved.
+      </p>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!drafts.length" class="empty-state text-center py-16 animate-fade-in">
+      <div class="mx-auto w-24 h-24 rounded-full bg-beige-200 flex items-center justify-center text-slate-400 mb-6">
+        <i class="fas fa-file-alt text-4xl"></i>
       </div>
-      <div class="draft-details">
-        <p><strong>Progress:</strong> {{ getProgress(draft.step) }}%</p>
-        <p><strong>Last Saved:</strong> {{ draft.created | date:'mediumDate' }}</p>
-        <div *ngIf="draft.documents.length > 0">
-          <p><strong>Documents:</strong></p>
-          <ul>
-            <li *ngFor="let doc of draft.documents">{{ doc.type }}: {{ doc.fileName }}</li>
-          </ul>
+      <h3 class="text-xl font-medium text-navy-800 mb-2">No drafts available</h3>
+      <p class="text-slate-600 mb-6">You don't have any saved drafts at the moment.</p>
+      <a routerLink="/loan-simulation" 
+         class="inline-block px-6 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-300 text-navy-800 font-semibold hover:from-gold-500 hover:to-gold-400 transition-all">
+        Start New Application
+      </a>
+    </div>
+
+    <!-- Drafts List -->
+    <div *ngIf="drafts.length > 0" class="grid grid-cols-1 gap-6">
+      <div *ngFor="let draft of drafts; let i = index" 
+           class="draft-card bg-white rounded-2xl shadow-md overflow-hidden border border-beige-200 hover:shadow-lg transition-all duration-300 animate-fade-in-up"
+           [style.animation-delay]="(i * 0.1) + 's'">
+        
+        <!-- Card Header -->
+        <div class="border-b border-beige-200 p-6 flex justify-between items-start">
+          <div>
+            <h3 class="text-xl font-bold text-navy-800 flex items-center">
+              <i class="fas fa-file-invoice-dollar text-gold-500 mr-3"></i>
+              Loan Application Draft
+            </h3>
+            <p class="text-sm text-slate-500 mt-1">Created {{ draft.created | date:'mediumDate' }}</p>
+          </div>
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium"
+                [ngClass]="{
+                  'bg-amber-100 text-amber-800': getProgress(draft.step) < 100,
+                  'bg-emerald-100 text-emerald-800': getProgress(draft.step) === 100
+                }">
+            {{ getProgress(draft.step) === 100 ? 'Ready to Submit' : 'In Progress' }}
+          </span>
         </div>
-      </div>
-      <div class="draft-actions">
-        <button class="btn-continue" (click)="resumeDraft(draft.step, draft.id)">Continue</button>
-        <button class="btn-delete" (click)="deleteDraft(draft.id)">Delete</button>
+        
+        <!-- Card Body -->
+        <div class="p-6">
+          <!-- Progress Bar -->
+          <div class="mb-6">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-sm font-medium text-slate-700">Completion</span>
+              <span class="text-sm font-semibold text-navy-800">{{ getProgress(draft.step) }}%</span>
+            </div>
+            <div class="w-full bg-beige-200 rounded-full h-2.5">
+              <div class="bg-gradient-to-r from-gold-400 to-gold-300 h-2.5 rounded-full" 
+                   [style.width]="getProgress(draft.step) + '%'"></div>
+            </div>
+          </div>
+          
+          <!-- Documents Preview -->
+          <div *ngIf="draft.documents.length > 0" class="mb-6">
+            <h4 class="text-sm font-medium text-slate-700 mb-3 flex items-center">
+              <i class="fas fa-paperclip mr-2 text-slate-500"></i>
+              Uploaded Documents
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div *ngFor="let doc of draft.documents" 
+                   class="flex items-center p-3 bg-beige-50 rounded-lg border border-beige-200">
+                <div class="flex-shrink-0 mr-3 text-gold-500">
+                  <i *ngIf="doc.fileName.endsWith('.pdf')" class="fas fa-file-pdf text-xl"></i>
+                  <i *ngIf="!doc.fileName.endsWith('.pdf')" class="fas fa-file-image text-xl"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-navy-800 truncate">{{ doc.type || 'Document' }}</p>
+                  <p class="text-xs text-slate-500 truncate">{{ doc.fileName }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Summary Info -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-beige-50 p-4 rounded-lg">
+              <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Loan Details</h4>
+              <p *ngIf="draft.stepData?.loanAmount" class="text-sm text-navy-800">
+                <span class="font-medium">Amount:</span> 
+                {{ draft.stepData.loanAmount | currency:'':'symbol':'1.0-0' }}
+              </p>
+              <p *ngIf="draft.stepData?.repaymentPeriod" class="text-sm text-navy-800">
+                <span class="font-medium">Term:</span> 
+                {{ draft.stepData.repaymentPeriod }} months
+              </p>
+              <p *ngIf="draft.stepData?.purchasePurpose" class="text-sm text-navy-800">
+                <span class="font-medium">Purpose:</span> 
+                {{ getPurposeDisplayName(draft.stepData.purchasePurpose) }}
+              </p>
+            </div>
+            
+            <div class="bg-beige-50 p-4 rounded-lg">
+              <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Current Step</h4>
+              <p class="text-sm text-navy-800 mb-1">
+                {{ getStepName(draft.step) }}
+              </p>
+              <div class="flex space-x-2 mt-2">
+                <div *ngFor="let step of [1,2,3]" 
+                     class="w-3 h-3 rounded-full"
+                     [ngClass]="{
+                       'bg-gold-400': step <= draft.step,
+                       'bg-beige-300': step > draft.step
+                     }"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Card Footer -->
+        <div class="border-t border-beige-200 px-6 py-4 bg-beige-50 flex flex-col sm:flex-row justify-between gap-3">
+          <button (click)="deleteDraft(draft.id)" 
+                  class="px-4 py-2.5 rounded-lg border border-beige-300 text-slate-700 font-medium hover:bg-beige-200 transition-colors flex items-center justify-center">
+            <i class="fas fa-trash-alt mr-2"></i>
+            Delete Draft
+          </button>
+          <button (click)="resumeDraft(draft.step, draft.id)"
+                  class="px-4 py-2.5 rounded-lg bg-gradient-to-r from-gold-400 to-gold-300 text-navy-800 font-semibold hover:from-gold-500 hover:to-gold-400 transition-all flex items-center justify-center">
+            <i class="fas fa-play mr-2"></i>
+            Continue Application
+          </button>
+        </div>
       </div>
     </div>
   </div>

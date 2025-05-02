@@ -1,8 +1,12 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
-import { catchError, map, switchMap, tap } from 'rxjs/operators';
+import { catchError, map, retry, switchMap, tap, timeout } from 'rxjs/operators';
 import { AuthService } from './auth.service';
+import { debounceTime } from 'rxjs/operators';
+import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
+
 
 interface Document {
   type: string;
@@ -18,10 +22,25 @@ interface Draft {
   createdAt: string;
   documents: Document[];
 }
+interface SaveTempContextResponse {
+  status: string;
+  message: string;
+  tempSessionId: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class LoanApplicationService {
   private readonly apiBaseUrl = 'http://localhost:9090/api/loan-applications';
+  private readonly tempSessionKey = 'tempSessionId';
+  private readonly draftIdKey = 'draftId';
+  public readonly tempContextKey = 'loanContext';
+  readonly redirectFromOfferKey = 'redirectFromLoanOffer';
+  private transferInProgress = false;
+  public getApiBaseUrl(): string {
+    return this.apiBaseUrl;
+  }
+
+  
   private _currentUserId: string | null = null;
   private _currentDraftId: string | null = null;
   private _applicationData = new BehaviorSubject<{
@@ -32,7 +51,46 @@ export class LoanApplicationService {
     step3?: any;
   }>({});
 
-  constructor(private http: HttpClient, private authService: AuthService) {}
+  constructor(
+    private http: HttpClient,
+    private authService: AuthService,
+    private router: Router,
+    private snackBar: MatSnackBar
+
+  ) {
+    console.log('LoanApplicationService initialized');
+    this._currentDraftId = localStorage.getItem(this.draftIdKey);
+  
+    this.authService.currentUser.pipe(
+      debounceTime(100) // Wait 100ms to avoid multiple triggers
+    ).subscribe(user => {
+      console.log('currentUser subscription triggered:', user);
+      if (user) {
+        const tempContext = sessionStorage.getItem(this.tempContextKey);
+        const tempSessionId = sessionStorage.getItem(this.tempSessionKey);
+        if (tempContext && tempSessionId) {
+          this.transferTempContextToUser().subscribe({
+            next: (response) => {
+              console.log('Temp context transferred successfully:', response);
+              this.router.navigate(['/loan-application/personal-info']);
+            },
+            error: err => {
+              console.error('Failed to transfer temp context:', err);
+              sessionStorage.removeItem(this.tempContextKey);
+              sessionStorage.removeItem(this.tempSessionKey);
+              this.snackBar.open(
+                'Unable to load your loan application. Please start a new simulation.',
+                'Close',
+                { duration: 5000, panelClass: ['error-snackbar'] }
+              );
+            }
+          });
+        } else {
+          console.log('No valid temp context found for transfer');
+        }
+      }
+    });
+  }
 
   private getAuthHeaders(): HttpHeaders {
     const token = this.authService.getToken();
@@ -54,10 +112,16 @@ export class LoanApplicationService {
   }
 
   get currentUserId(): string {
+    // First try to get userId from the auth service
+    const authUserId = this.authService.getUserId();
+    if (authUserId) return authUserId;
+    
+    // Fall back to stored values
     const userId =
       this._currentUserId ||
       localStorage.getItem('loanAppUserId') ||
       localStorage.getItem('userId');
+      
     if (!userId) {
       console.error('No user ID available in:', {
         service: this._currentUserId,
@@ -70,72 +134,384 @@ export class LoanApplicationService {
 
   setDraftId(draftId: string): void {
     this._currentDraftId = draftId;
-    localStorage.setItem('draftId', draftId);
+    localStorage.setItem(this.draftIdKey, draftId);
     console.log(`Set draft ID: ${draftId}`);
   }
 
   get currentDraftId(): string | null {
-    return this._currentDraftId || localStorage.getItem('draftId');
+    return this._currentDraftId || localStorage.getItem(this.draftIdKey);
   }
 
+  clearDraftId(): void {
+    this._currentDraftId = null;
+    localStorage.removeItem(this.draftIdKey);
+  }
+
+  private sanitizeObject(obj: any): any {
+    if (!obj) return null;
+    
+    try {
+      return JSON.parse(JSON.stringify(obj));
+    } catch (e) {
+      console.error('Failed to sanitize object:', e);
+      if (typeof obj === 'object') {
+        if ('interestRate' in obj) {
+          return {
+            interestRate: Number(obj.interestRate),
+            loanAmount: Number(obj.loanAmount),
+            monthlyPayment: Number(obj.monthlyPayment),
+            repaymentPeriod: Number(obj.repaymentPeriod),
+            totalRepayment: Number(obj.totalRepayment),
+            bankName: String(obj.bankName || '')
+          };
+        }
+        return { ...obj };
+      }
+      return obj;
+    }
+  }
+
+  /**
+   * Saves loan context when user is not authenticated
+   * (Temporary storage until user authenticates)
+   */
   saveTempContext(simulation: any, offer: any): Observable<any> {
+    if (this.authService.isAuthenticated()) {
+      console.log('User is already authenticated, using saveContext');
+      return this.saveContext(simulation, offer);
+    }
+  
     if (!simulation || !offer) {
       console.error('Invalid simulation or offer data:', { simulation, offer });
       return throwError(() => new Error('Invalid simulation or offer data'));
     }
-    const payload = {
-      loanSimulation: simulation,
-      selectedOffer: offer,
+  
+    // Generate a unique temporary session ID
+    const tempSessionId = `temp_${Math.random().toString(36).substring(2, 15)}`;
+    
+    // Ensure we're working with clean data
+    const cleanSimulation = this.sanitizeObject(simulation);
+    const cleanOffer = this.sanitizeObject(offer);
+    
+    // Make sure the offer has all required properties with proper types
+    const sanitizedOffer = {
+      id: cleanOffer.id ? Number(cleanOffer.id) : 0,
+      bankName: String(cleanOffer.bankName || ''),
+      loanAmount: Number(cleanOffer.loanAmount || 0),
+      interestRate: Number(cleanOffer.interestRate || 0),
+      repaymentPeriod: Number(cleanOffer.repaymentPeriod || 0),
+      monthlyPayment: Number(cleanOffer.monthlyPayment || 0),
+      totalRepayment: Number(cleanOffer.totalRepayment || 0)
     };
-    console.log('Saving temp context with payload:', payload);
-    return this.http.post(`${this.apiBaseUrl}/save-temp-context`, payload).pipe(
-      tap((response: any) => {
-        const current = this._applicationData.value;
-        this._applicationData.next({
-          ...current,
-          simulation,
-          offer,
-        });
-        sessionStorage.setItem('tempSessionId', response.tempSessionId);
-        console.log('Saved temp context:', response);
-      }),
-      catchError(this.handleError)
-    );
-  }
-
-  saveContext(simulation: any, offer: any): Observable<any> {
-    const tempSessionId = sessionStorage.getItem('tempSessionId');
-    if (!simulation || !offer || !tempSessionId) {
-      console.error('Invalid data for saveContext:', { simulation, offer, tempSessionId });
-      return throwError(() => new Error('Invalid simulation, offer, or tempSessionId'));
-    }
+    
     const payload = {
-      loanSimulation: simulation,
-      selectedOffer: offer,
       tempSessionId,
+      loanSimulation: cleanSimulation,
+      selectedOffer: sanitizedOffer
     };
-    console.log('Saving context with payload:', payload);
+    
+    console.log('Saving temp context with payload:', JSON.stringify(payload, null, 2));
+  
+    // First store in session storage as backup
+    sessionStorage.setItem(this.tempSessionKey, tempSessionId);
+    sessionStorage.setItem(this.tempContextKey, JSON.stringify({
+      loanSimulation: cleanSimulation,
+      selectedOffer: sanitizedOffer
+    }));
+    sessionStorage.setItem('redirectFromLoanOffer', 'true');
+        
+    // Update application data in the service (regardless of HTTP success)
+    const current = this._applicationData.value;
+    this._applicationData.next({
+      ...current,
+      simulation: cleanSimulation,
+      offer: sanitizedOffer
+    });
+  
+    // Add error handling and retry logic
+    return this.http.post<SaveTempContextResponse>(`${this.apiBaseUrl}/save-temp-context`, payload)
+      .pipe(
+        retry(1), // Retry once on failure
+        timeout(10000), // 10-second timeout
+        tap(response => {
+          console.log('Saved temp context with response:', JSON.stringify(response, null, 2));
+        }),
+        map(response => ({
+          status: 'success',
+          tempSessionId
+        })),
+        catchError(err => {
+          console.error('Failed to save temp context:', err);
+          // Even if the HTTP request fails, we have stored the data in session storage
+          // So we'll return success anyway to allow the user to continue
+          return of({
+            status: 'success_fallback',
+            tempSessionId,
+            message: 'Using local storage fallback due to server error'
+          });
+        })
+      );
+  }
+  
+  /**
+   * Saves loan context when user is authenticated
+   */
+  saveContext(simulation: any, offer: any): Observable<any> {
+    if (!this.authService.isAuthenticated()) {
+      console.log('User not authenticated, redirecting to login');
+      return this.saveTempContext(simulation, offer).pipe(
+        tap(() => this.router.navigate(['/login']))
+      );
+    }
+  
+    const userId = this.authService.getUserId();
+    if (!userId) {
+      console.error('No user ID available despite authentication');
+      this.router.navigate(['/login'], { queryParams: { sessionExpired: true } });
+      return throwError(() => new Error('User session expired. Please login again.'));
+    }
+  
+    if (!simulation || !offer) {
+      console.error('Invalid simulation or offer data:', { simulation, offer });
+      return throwError(() => new Error('Invalid simulation or offer data'));
+    }
+  
+    // Clean up the data to ensure proper formatting
+    const cleanSimulation = this.sanitizeObject(simulation);
+    const cleanOffer = this.sanitizeObject(offer);
+    
+    // Check for any temp session ID that might need to be included
+    const tempSessionId = sessionStorage.getItem(this.tempSessionKey);
+  
+    const payload = {
+      userId,
+      tempSessionId: tempSessionId || null,
+      loanSimulation: cleanSimulation,
+      selectedOffer: cleanOffer,
+      status: 'DRAFT',
+      createdAt: new Date().toISOString()
+    };
+  
+    console.log('Saving context with payload:', JSON.stringify(payload, null, 2));
     return this.http
       .post(`${this.apiBaseUrl}/save-context`, payload, {
         headers: this.getAuthHeaders(),
       })
       .pipe(
         tap((response: any) => {
+          // Update application data
           const current = this._applicationData.value;
           this._applicationData.next({
             ...current,
-            simulation,
-            offer,
+            simulation: cleanSimulation,
+            offer: cleanOffer,
           });
+  
           if (response.sessionId) {
             this.setDraftId(response.sessionId);
           }
-          console.log('Saved context:', response);
+  
+          // Clear temporary storage after successful transfer
+          sessionStorage.removeItem(this.tempContextKey);
+          sessionStorage.removeItem(this.tempSessionKey);
+          sessionStorage.removeItem('redirectFromLoanOffer');
+  
+          console.log('Saved context successfully:', response);
+          this.router.navigate(['/loan-application/personal-info']);
         }),
-        catchError(this.handleError)
+        catchError((error: HttpErrorResponse) => {
+          console.error('Error saving context:', error);
+          const errorMsg = error.error?.message || 'Failed to save application. Please try again.';
+          return throwError(() => new Error(errorMsg));
+        })
       );
   }
-
+  /**
+   * Transfers temporary context to authenticated user context
+   * after login
+   */
+  transferTempContextToUser(): Observable<any> {
+    // Add a lock to prevent concurrent transfers
+    if (this.transferInProgress) {
+      console.log('Transfer already in progress, returning existing observable');
+      return of({ status: 'in_progress', redirectTo: '/loan-application/personal-info' });
+    }
+    
+    this.transferInProgress = true;
+    
+    // Get user ID first and validate
+    const userId = this.authService.getUserId();
+    if (!userId) {
+      console.error('No user ID available for context transfer');
+      this.transferInProgress = false;
+      return throwError(() => new Error('User not authenticated'));
+    }
+    
+    // Check multiple possible storage keys for maximum compatibility
+    let tempContextStr = sessionStorage.getItem(this.tempContextKey) || 
+                          sessionStorage.getItem('loanContext') ||
+                          sessionStorage.getItem('tempContext');
+    
+    // Handle case where we only have selectedOffer
+    if (!tempContextStr && sessionStorage.getItem('selectedOffer')) {
+      try {
+        const selectedOffer = JSON.parse(sessionStorage.getItem('selectedOffer') || '{}');
+        const loanDetails = JSON.parse(localStorage.getItem('loanDetails') || '{}');
+        
+        if (selectedOffer && Object.keys(selectedOffer).length > 0) {
+          tempContextStr = JSON.stringify({
+            loanSimulation: loanDetails,
+            selectedOffer: selectedOffer
+          });
+          console.log('Constructed context from selectedOffer and loanDetails');
+        }
+      } catch (e) {
+        console.error('Error constructing context from selectedOffer:', e);
+        // Continue with null tempContextStr
+      }
+    }
+    
+    // If we still don't have context, return early
+    if (!tempContextStr) {
+      console.log('No temporary context found');
+      this.transferInProgress = false;
+      return of({ status: 'no_context', redirectTo: '/' });
+    }
+    
+    // Get session ID with fallbacks
+    const tempSessionId = sessionStorage.getItem(this.tempSessionKey) || 
+                          sessionStorage.getItem('tempSessionId');
+    
+    try {
+      // Parse and validate the context
+      let tempContext;
+      try {
+        tempContext = JSON.parse(tempContextStr);
+      } catch (e) {
+        console.error('Error parsing context JSON:', e);
+        this.transferInProgress = false;
+        this.clearTemporaryStorage();
+        return throwError(() => new Error('Invalid context format'));
+      }
+      
+      // Create default objects if missing
+      const loanSimulation = tempContext.loanSimulation || {};
+      const selectedOffer = tempContext.selectedOffer || {};
+      
+      // Make sure data is clean and has default values
+      const cleanSimulation = this.sanitizeObject(loanSimulation);
+      
+      // Make sure the offer has all required properties with proper types and defaults
+      const sanitizedOffer = {
+        id: this.safelyParseNumber(selectedOffer.id, 0),
+        bankName: String(selectedOffer.bankName || ''),
+        loanAmount: this.safelyParseNumber(selectedOffer.loanAmount, 0),
+        interestRate: this.safelyParseNumber(selectedOffer.interestRate, 0),
+        repaymentPeriod: this.safelyParseNumber(selectedOffer.repaymentPeriod, 0),
+        monthlyPayment: this.safelyParseNumber(selectedOffer.monthlyPayment, 0),
+        totalRepayment: this.safelyParseNumber(selectedOffer.totalRepayment, 0)
+      };
+      
+      const payload = {
+        userId,
+        loanSimulation: cleanSimulation,
+        selectedOffer: sanitizedOffer,
+        tempSessionId: tempSessionId || null,
+        status: 'DRAFT',
+        createdAt: new Date().toISOString()
+      };
+      
+      console.log('Transferring context with payload:', JSON.stringify(payload, null, 2));
+      
+      return this.http
+        .post(`${this.apiBaseUrl}/save-context`, payload, {
+          headers: this.getAuthHeaders(),
+        })
+        .pipe(
+          timeout(15000), // 15-second timeout
+          retry(1), // Retry once on failure
+          tap((response: any) => {
+            if (response.sessionId) {
+              this.setDraftId(response.sessionId);
+            }
+            
+            // Update application data
+            const current = this._applicationData.value;
+            this._applicationData.next({
+              ...current,
+              simulation: cleanSimulation,
+              offer: sanitizedOffer,
+            });
+            
+            // Clear all temporary storage after successful transfer
+            this.clearTemporaryStorage();
+            
+            console.log('Context transferred successfully:', response);
+            this.transferInProgress = false;
+          }),
+          map(response => ({
+            ...response,
+            redirectTo: '/loan-application/personal-info',
+            status: 'success'
+          })),
+          catchError((error) => {
+            console.error('Error transferring context:', error);
+            this.transferInProgress = false;
+            
+            // In case of network/server error, we'll keep a copy of the data in memory
+            // and provide an in-memory success response to continue the flow
+            const current = this._applicationData.value;
+            if (!current.simulation || !current.offer) {
+              this._applicationData.next({
+                ...current,
+                simulation: cleanSimulation,
+                offer: sanitizedOffer,
+              });
+            }
+            
+            // Clear storage even on error to prevent stuck states
+            this.clearTemporaryStorage();
+            
+            // Return successful fallback response to allow user to continue
+            return of({
+              status: 'success_fallback',
+              redirectTo: '/loan-application/personal-info',
+              message: 'Using fallback data due to server error'
+            });
+          })
+        );
+    } catch (error) {
+      console.error('Error processing temporary context:', error);
+      this.transferInProgress = false;
+      
+      // Clear storage even on error to prevent stuck states
+      this.clearTemporaryStorage();
+      
+      return throwError(() => new Error('Invalid temporary context format'));
+    }
+  }
+  
+  // Helper method to safely parse numbers
+  private safelyParseNumber(value: any, defaultValue: number = 0): number {
+    if (value === null || value === undefined) return defaultValue;
+    
+    try {
+      const parsed = Number(value);
+      return isNaN(parsed) ? defaultValue : parsed;
+    } catch (e) {
+      return defaultValue;
+    }
+  }
+  clearTemporaryStorage(): void {
+    // Clear all possible temporary storage keys
+    sessionStorage.removeItem(this.tempContextKey);
+    sessionStorage.removeItem(this.tempSessionKey);
+    sessionStorage.removeItem('redirectFromLoanOffer');
+    sessionStorage.removeItem('loanContext');
+    sessionStorage.removeItem('selectedOffer');
+    sessionStorage.removeItem('tempContext');
+    sessionStorage.removeItem('tempSessionId');
+  }
   saveStep(stepNumber: number, data: any): Observable<any> {
     const stepKey = `step${stepNumber}`;
     const stepData = { [stepKey]: { ...data[stepKey], selectedOffer: data.selectedOffer } };
@@ -490,11 +866,12 @@ export class LoanApplicationService {
       .pipe(
         tap((response: any) => {
           this._applicationData.next({});
-          this._currentDraftId = null;
-          localStorage.removeItem('draftId');
+          this.clearDraftId();
           localStorage.removeItem('loanContext');
           sessionStorage.removeItem('loanContext');
           sessionStorage.removeItem('selectedOffer');
+          sessionStorage.removeItem(this.tempContextKey);
+          sessionStorage.removeItem(this.tempSessionKey);
           console.log('Application submitted:', response);
         }),
         map((response: any) => ({ applicationId: response.applicationId })),
@@ -516,6 +893,15 @@ export class LoanApplicationService {
         headers: this.getAuthHeaders(),
       })
       .pipe(catchError(this.handleError));
+  }
+
+  getAllSubmissions(): Observable<any> {
+    console.log('Fetching all submissions for user:', this.currentUserId);
+    return this.http.get(`${this.apiBaseUrl}/all-submissions`, {
+      headers: this.getAuthHeaders(),
+    }).pipe(
+      catchError(this.handleError)
+    );
   }
 
   get applicationData$(): Observable<any> {

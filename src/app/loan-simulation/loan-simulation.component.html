@@ -1,147 +1,397 @@
-<!-- HEADER -->
-<app-header></app-header>
+<div class="loan-simulation bg-gradient-to-b from-beige-50 to-beige-100 min-h-screen py-12 md:py-20">
+  <div class="container mx-auto px-4 sm:px-6">
+    <!-- Header with Back Button -->
+    <div class="flex items-center mb-8">
+      <button (click)="goToHome()" class="flex items-center text-gold-500 hover:text-gold-600 transition-colors">
+        <i class="fas fa-chevron-left mr-2"></i>
+        <span>Back to Home</span>
+      </button>
+    </div>
 
-<!-- MAIN CONTENT -->
-<div class="loan-simulation">
-  <div class="container">
     <!-- Title and Subtitle -->
-    <div class="title">
-      <h1>Customize Your Loan Request</h1>
-      <p>Adjust your loan details and explore your estimated repayment plan before applying.</p>
+    <div class="text-center mb-10 md:mb-16">
+      <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold text-navy-800 mb-4" style="font-family: 'Playfair Display', serif;">
+        Customize Your <span class="text-gold-400">Personal Loan</span>
+      </h1>
+      <p class="text-lg text-slate-600 max-w-2xl mx-auto">
+        Adjust the sliders to find the perfect loan terms for your needs
+      </p>
     </div>
 
-    <!-- Progress Indicator -->
-    <div class="progress-indicator">
-      <div class="step active">
-        <div class="circle">1</div>
-        <span>Simulation</span>
+    <!-- Main Content -->
+    <div class="flex flex-col lg:flex-row gap-8 max-w-6xl mx-auto">
+      <!-- Loan Form Card -->
+      <div class="w-full lg:w-2/3 bg-white rounded-2xl shadow-xl overflow-hidden border border-beige-200">
+        <!-- Progress Indicator -->
+        <div class="progress-indicator flex justify-between px-8 pt-8 pb-6">
+          <div class="step active relative flex-1">
+            <div class="flex flex-col items-center">
+              <div class="circle bg-gradient-to-r from-gold-400 to-gold-300 text-navy-800 flex items-center justify-center">
+                <i class="fas fa-calculator"></i>
+              </div>
+              <span class="text-sm md:text-base font-medium text-navy-800 mt-2">Simulation</span>
+            </div>
+          </div>
+          <div class="connector h-0.5 bg-beige-200 flex-1 mt-6 mx-2"></div>
+          <div class="step relative flex-1">
+            <div class="flex flex-col items-center">
+              <div class="circle bg-beige-200 text-navy-800 flex items-center justify-center">
+                <i class="fas fa-file-invoice-dollar"></i>
+              </div>
+              <span class="text-sm md:text-base text-slate-600 mt-2">Offer</span>
+            </div>
+          </div>
+          <div class="connector h-0.5 bg-beige-200 flex-1 mt-6 mx-2"></div>
+          <div class="step relative flex-1">
+            <div class="flex flex-col items-center">
+              <div class="circle bg-beige-200 text-navy-800 flex items-center justify-center">
+                <i class="fas fa-check-circle"></i>
+              </div>
+              <span class="text-sm md:text-base text-slate-600 mt-2">Apply</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form -->
+        <form #loanForm="ngForm" (ngSubmit)="goToOffers()" class="p-6 md:p-8">
+          <!-- Desired Loan Amount -->
+          <div class="mb-10">
+            <div class="flex justify-between items-center mb-3">
+              <label class="text-navy-800 font-semibold flex items-center">
+                <i class="fas fa-money-bill-wave text-gold-400 mr-2"></i>
+                Loan Amount
+              </label>
+              <div class="text-xl font-bold text-gold-500">
+                ${{loanAmount?.toLocaleString() || '0'}}
+              </div>
+            </div>
+            <div class="relative">
+              <input
+                type="range"
+                min="1000"
+                max="25000"
+                step="500"
+                [value]="loanAmount || 1000"
+                class="w-full h-2 bg-beige-200 rounded-lg appearance-none cursor-pointer accent-gold-400"
+                (input)="updateLoanAmount($event)"
+              />
+              <div class="flex justify-between text-xs text-slate-500 mt-1">
+                <span>$1K</span>
+                <span>$5K</span>
+                <span>$10K</span>
+                <span>$15K</span>
+                <span>$20K</span>
+                <span>$25K</span>
+              </div>
+            </div>
+            <div class="mt-4">
+              <div class="relative">
+                <input
+                  type="number"
+                  class="w-full p-4 pl-12 rounded-lg border border-beige-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-100 transition-all"
+                  placeholder="Enter custom amount"
+                  min="1000"
+                  max="25000"
+                  [(ngModel)]="loanAmount"
+                  (input)="updateLoanAmountManual($event)"
+                  name="loanAmount"
+                  required
+                  #loanAmountInput="ngModel"
+                />
+                <span class="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500">$</span>
+              </div>
+              <p *ngIf="loanAmountInput.invalid && loanAmountInput.touched" class="text-red-500 text-sm mt-2">
+                Please enter an amount between $1,000 and $25,000
+              </p>
+            </div>
+          </div>
+
+          <!-- Repayment Period -->
+          <div class="mb-10">
+            <div class="flex justify-between items-center mb-3">
+              <label class="text-navy-800 font-semibold flex items-center">
+                <i class="fas fa-calendar-alt text-gold-400 mr-2"></i>
+                Repayment Period
+              </label>
+              <div class="text-xl font-bold text-gold-500">
+                {{repaymentPeriod}} months
+              </div>
+            </div>
+            <div class="relative">
+              <input
+                type="range"
+                min="1"
+                max="36"
+                step="1"
+                [value]="repaymentPeriod || 12"
+                class="w-full h-2 bg-beige-200 rounded-lg appearance-none cursor-pointer accent-gold-400"
+                (input)="updateField('repaymentPeriod', $event)"
+              />
+              <div class="flex justify-between text-xs text-slate-500 mt-1">
+                <span>1 mo</span>
+                <span>12 mo</span>
+                <span>24 mo</span>
+                <span>36 mo</span>
+              </div>
+            </div>
+            <div class="mt-4">
+              <div class="relative">
+                <input
+                  type="number"
+                  class="w-full p-4 pl-12 rounded-lg border border-beige-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-100 transition-all"
+                  placeholder="Enter custom months"
+                  min="1"
+                  max="36"
+                  [(ngModel)]="repaymentPeriod"
+                  (input)="updateField('repaymentPeriod', $event)"
+                  name="repaymentPeriod"
+                  required
+                  #repaymentPeriodInput="ngModel"
+                />
+                <span class="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500">
+                  <i class="fas fa-calendar"></i>
+                </span>
+              </div>
+              <p *ngIf="repaymentPeriodInput.invalid && repaymentPeriodInput.touched" class="text-red-500 text-sm mt-2">
+                Please enter a period between 1 and 36 months
+              </p>
+            </div>
+          </div>
+
+          <!-- Loan Purpose -->
+          <div class="mb-10">
+            <label class="text-navy-800 font-semibold mb-3 flex items-center">
+              <i class="fas fa-bullseye text-gold-400 mr-2"></i>
+              Loan Purpose 
+            </label>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
+              <button type="button" 
+                class="p-4 rounded-lg border hover:border-gold-400 transition-all flex flex-col items-center"
+                [ngClass]="{'border-gold-400 bg-gold-50': purchasePurpose === 'home_improvement', 'border-beige-300': purchasePurpose !== 'home_improvement'}"
+                (click)="purchasePurpose = 'home_improvement'; customPurpose = ''">
+                <i class="fas fa-home text-2xl text-gold-400 mb-2"></i>
+                <span>Home Improvement</span>
+              </button>
+              <button type="button" 
+                class="p-4 rounded-lg border hover:border-gold-400 transition-all flex flex-col items-center"
+                [ngClass]="{'border-gold-400 bg-gold-50': purchasePurpose === 'debt_consolidation', 'border-beige-300': purchasePurpose !== 'debt_consolidation'}"
+                (click)="purchasePurpose = 'debt_consolidation'; customPurpose = ''">
+                <i class="fas fa-credit-card text-2xl text-gold-400 mb-2"></i>
+                <span>Debt Consolidation</span>
+              </button>
+              <button type="button" 
+                class="p-4 rounded-lg border hover:border-gold-400 transition-all flex flex-col items-center"
+                [ngClass]="{'border-gold-400 bg-gold-50': purchasePurpose === 'medical_expenses', 'border-beige-300': purchasePurpose !== 'medical_expenses'}"
+                (click)="purchasePurpose = 'medical_expenses'; customPurpose = ''">
+                <i class="fas fa-heartbeat text-2xl text-gold-400 mb-2"></i>
+                <span>Medical</span>
+              </button>
+              <button type="button" 
+                class="p-4 rounded-lg border hover:border-gold-400 transition-all flex flex-col items-center"
+                [ngClass]="{'border-gold-400 bg-gold-50': purchasePurpose === 'education', 'border-beige-300': purchasePurpose !== 'education'}"
+                (click)="purchasePurpose = 'education'; customPurpose = ''">
+                <i class="fas fa-graduation-cap text-2xl text-gold-400 mb-2"></i>
+                <span>Education</span>
+              </button>
+              <button type="button" 
+                class="p-4 rounded-lg border hover:border-gold-400 transition-all flex flex-col items-center"
+                [ngClass]="{'border-gold-400 bg-gold-50': purchasePurpose === 'car_financing', 'border-beige-300': purchasePurpose !== 'car_financing'}"
+                (click)="purchasePurpose = 'car_financing'; customPurpose = ''">
+                <i class="fas fa-car text-2xl text-gold-400 mb-2"></i>
+                <span>Car Financing</span>
+              </button>
+              <button type="button" 
+                class="p-4 rounded-lg border hover:border-gold-400 transition-all flex flex-col items-center"
+                [ngClass]="{'border-gold-400 bg-gold-50': purchasePurpose === 'other', 'border-beige-300': purchasePurpose !== 'other'}"
+                (click)="purchasePurpose = 'other'">
+                <i class="fas fa-ellipsis-h text-2xl text-gold-400 mb-2"></i>
+                <span>Other</span>
+              </button>
+            </div>
+            
+            <!-- Custom purpose input (shown only when 'Other' is selected) -->
+            <div *ngIf="purchasePurpose === 'other'" class="mt-4 transition-all duration-300 ease-in-out">
+              <div class="relative">
+                <input
+                  type="text"
+                  class="w-full p-4 pl-12 rounded-lg border border-beige-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-100 transition-all"
+                  placeholder="Please specify your loan purpose"
+                  [(ngModel)]="customPurpose"
+                  name="customPurpose"
+                  required
+                  #customPurposeInput="ngModel"
+                />
+                <span class="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500">
+                  <i class="fas fa-pen"></i>
+                </span>
+              </div>
+              <p *ngIf="customPurposeInput.invalid && customPurposeInput.touched" class="text-red-500 text-sm mt-2">
+                Please specify your loan purpose
+              </p>
+            </div>
+            
+            <input type="hidden" [(ngModel)]="purchasePurpose" name="purchasePurpose" required #purchasePurposeInput="ngModel">
+            <p *ngIf="purchasePurposeInput.invalid && purchasePurposeInput.touched" class="text-red-500 text-sm mt-2">
+              Please select a loan purpose
+            </p>
+          </div>
+
+          <!-- Monthly Income -->
+          <div class="mb-10">
+            <label class="text-navy-800 font-semibold mb-3 flex items-center">
+              <i class="fas fa-wallet text-gold-400 mr-2"></i>
+              Monthly Income
+            </label>
+            <div class="relative">
+              <input
+                type="number"
+                class="w-full p-4 pl-12 rounded-lg border border-beige-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-100 transition-all"
+                placeholder="Enter your monthly income"
+                min="500"
+                [(ngModel)]="monthlyIncome"
+                (input)="updateField('monthlyIncome', $event)"
+                name="monthlyIncome"
+                required
+                #monthlyIncomeInput="ngModel"
+              />
+              <span class="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500">$</span>
+            </div>
+            <p *ngIf="monthlyIncomeInput.invalid && monthlyIncomeInput.touched" class="text-red-500 text-sm mt-2">
+              Please enter your monthly income (minimum $500)
+            </p>
+          </div>
+
+          <!-- Insurance Toggle Section -->
+          <div class="mb-10">
+            <label class="text-navy-800 font-semibold mb-3 flex items-center">
+              <i class="fas fa-shield-alt text-gold-400 mr-2"></i>
+              Loan Protection Insurance
+            </label>
+            
+            <div class="flex items-center justify-between bg-beige-100 p-4 rounded-lg border border-beige-300">
+              <div class="flex items-center">
+                <i class="fas fa-shield-alt text-gold-500 mr-3 text-lg"></i>
+                <div>
+                  <h4 class="font-medium text-navy-800">Include Insurance</h4>
+                  <p class="text-sm text-slate-600">Extra protection for your loan</p>
+                </div>
+              </div>
+              
+              <!-- Enhanced Toggle Switch with proper validation -->
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input 
+                  type="checkbox" 
+                  [(ngModel)]="insurance" 
+                  name="insurance" 
+                  class="sr-only peer" 
+                  #insuranceInput="ngModel"
+                  (change)="insuranceInput.control.markAsTouched()"
+                >
+                <div class="w-12 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gold-500"></div>
+                <span class="ml-2 text-sm font-medium text-slate-600">
+                  {{insurance ? 'Yes' : 'No'}}
+                </span>
+              </label>
+            </div>
+            
+            <p class="text-sm text-slate-600 mt-2">
+              <i class="fas fa-info-circle text-gold-400 mr-1"></i>
+              Optional insurance adds about 1-2% to your monthly payment but provides valuable protection.
+            </p>
+            
+            <!-- Validation message -->
+            <div *ngIf="insuranceInput.invalid && insuranceInput.touched" class="mt-2">
+              <p class="text-red-500 text-sm">
+                <i class="fas fa-exclamation-circle mr-1"></i>
+                Please confirm your insurance selection
+              </p>
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="mt-8">
+            <button
+              type="submit"
+              class="w-full py-4 px-6 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-navy-800 font-semibold hover:from-gold-500 hover:to-gold-600 transition-all transform hover:scale-[1.02] shadow-md hover:shadow-lg flex items-center justify-center"
+              [disabled]="loanForm.invalid"
+              [ngClass]="{'opacity-70 cursor-not-allowed': loanForm.invalid}"
+            >
+              <span>See Personalized Offer</span>
+              <i class="fas fa-arrow-right ml-3"></i>
+            </button>
+          </div>
+        </form>
       </div>
-      <div class="step">
-        <div class="circle">2</div>
-        <span>Offer</span>
+
+      <!-- Summary Card -->
+      <div class="w-full lg:w-1/3">
+        <div class="bg-gradient-to-br from-navy-800 to-navy-700 rounded-2xl p-6 text-white shadow-xl sticky top-8 transition-all duration-300 hover:shadow-2xl">
+          <h3 class="text-xl font-bold mb-6 flex items-center">
+            <i class="fas fa-file-invoice-dollar text-gold-300 mr-3 animate-pulse"></i>
+            <span class="bg-clip-text text-transparent bg-gradient-to-r from-gold-300 to-gold-100">
+              Loan Summary
+            </span>
+          </h3>
+          
+          <div class="space-y-6">
+            <!-- Loan Amount -->
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-beige-200">Loan Amount</span>
+                <span class="font-bold">${{loanAmount?.toLocaleString() || '0'}}</span>
+              </div>
+              <div class="h-1 bg-navy-600 rounded-full overflow-hidden">
+                <div class="h-full bg-gold-400" [style.width.%]="(loanAmount || 0) / 250"></div>
+              </div>
+            </div>
+            
+            <!-- Repayment Term -->
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-beige-200">Repayment Term</span>
+                <span class="font-bold">{{repaymentPeriod}} months</span>
+              </div>
+              <div class="h-1 bg-navy-600 rounded-full overflow-hidden">
+                <div class="h-full bg-gold-400" [style.width.%]="(repaymentPeriod || 0) / 36 * 100"></div>
+              </div>
+            </div>
+            
+            <!-- Estimated Payment -->
+            <div class="bg-white bg-opacity-10 rounded-xl p-4 border border-white border-opacity-20">
+              <div class="text-beige-200 mb-1">Estimated Monthly Payment</div>
+              <div class="text-3xl font-bold text-gold-300 mb-2">
+                ${{calculateEstimatedPayment() | number:'1.0-0'}}
+              </div>
+              <div class="text-xs text-beige-300">
+                APR from 5.99% to 24.99% based on credit
+              </div>
+            </div>
+            
+            <!-- Purpose -->
+            <div *ngIf="purchasePurpose" class="bg-white bg-opacity-5 rounded-lg p-4 transition-all hover:bg-opacity-10">
+              <div class="text-beige-200 mb-1">Loan Purpose</div>
+              <div class="font-medium capitalize">
+                {{purchasePurpose === 'other' ? customPurpose : purchasePurpose.replace('_', ' ')}}
+              </div>
+            </div>
+            
+            <!-- Insurance -->
+            <div class="bg-white bg-opacity-5 rounded-lg p-4">
+              <div class="text-beige-200 mb-1">Insurance</div>
+              <div class="font-medium">
+                {{insurance ? 'Included' : 'Not Included'}}
+              </div>
+            </div>
+            
+            <div class="pt-4 border-t border-navy-600">
+              <p class="text-sm text-beige-300">
+                <i class="fas fa-info-circle text-gold-300 mr-2"></i>
+                This is an estimate. Your actual rate may vary based on credit verification.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="step">
-        <div class="circle">3</div>
-        <span>Apply</span>
-      </div>
-    </div>
-
-<!-- Loan Details Section (Inside White Rectangle) -->
-<div class="loan-details">
-  <!-- Desired Loan Amount -->
-  <div class="loan-amount">
-    <h2>Desired Loan Amount</h2>
-    <div class="input-container">
-      <input
-        type="number"
-        placeholder="Enter Amount"
-        min="1000"
-        max="25000"
-        [(ngModel)]="loanAmount"
-        (input)="updateLoanAmountManual($event)"
-        required
-      />
-      <span>$</span>
-    </div>
-    <div class="slider-container">
-      <input
-        type="range"
-        min="1000"
-        max="25000"
-        [value]="loanAmount || 1000"
-        class="slider"
-        id="loanAmount"
-        (input)="updateLoanAmount($event)"
-      />
-      <div class="slider-labels">
-        <span>1,000 $</span>
-        <span>25,000 $</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- What is the purchase for? -->
-  <div class="purchase-purpose">
-    <h2>What is the purchase for?</h2>
-    <div class="input-container">
-      <input
-        type="text"
-        placeholder="Describe your purchase"
-        [(ngModel)]="purchasePurpose"
-        required
-      />
-    </div>
-  </div>
-
-  <!-- Preferred Repayment Period -->
-  <div class="repayment-period">
-    <h2>Preferred Repayment Period</h2>
-    <div class="input-container">
-      <input
-        type="number"
-        placeholder="Enter period in months"
-        min="1"
-        max="36"
-        [(ngModel)]="repaymentPeriod"
-        (input)="updateField('repaymentPeriod', $event)"
-        required
-      />
-      <span>Months</span>
-    </div>
-    <div class="slider-container">
-      <input
-        type="range"
-        min="1"
-        max="36"
-        [value]="repaymentPeriod || 1"
-        class="slider"
-        id="repaymentPeriod"
-        (input)="updateField('repaymentPeriod', $event)"
-      />
-      <div class="slider-labels">
-        <span>1</span>
-        <span>36</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Monthly Income Input -->
-  <div class="monthly-income">
-    <h2>Monthly Income</h2>
-    <div class="input-container">
-      <input
-        type="number"
-        placeholder="Enter Amount"
-        min="0"
-        [(ngModel)]="monthlyIncome"
-        (input)="updateField('monthlyIncome', $event)"
-        required
-      />
-      <span>$</span>
-    </div>
-  </div>
-
-  <!-- Insurance Question -->
-  <div class="insurance">
-    <h2>Insurance</h2>
-    <div class="input-container">
-      <select [(ngModel)]="insurance" required>
-        <option value="" disabled selected>Select an option</option>
-        <option value="yes">Yes</option>
-        <option value="no">No</option>
-      </select>
     </div>
   </div>
 </div>
-
-
-    <!-- Navigation Buttons -->
-    <div class="navigation-buttons">
-      <button class="btn previous-btn" (click)="goToHome()">Previous</button>
-      <button class="btn next-btn" (click)="goToOffers()">Next</button>
-    </div>
-  </div>
-</div>
-
-<!-- FOOTER -->
-<app-footer></app-footer>

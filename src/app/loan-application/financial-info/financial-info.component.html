@@ -1,159 +1,344 @@
-<div class="financial-details-container">
-  <!-- Progress Container -->
-  <div class="progress-container">
-    <div class="progress-bar">
-      <div class="progress" style="width: 75%;"></div> <!-- 75% for Step 3 -->
-    </div>
-    <div class="progress-steps">
-      <div class="progress-step">1</div>
-      <div class="progress-step">2</div>
-      <div class="progress-step active">3</div>
-      <div class="progress-step">4</div>
-    </div>
-  </div>
-
-  <!-- Header -->
-  <div class="header">
-    <h1>Let's Understand Your Financial Situation</h1>
-    <p>To ensure a tailored loan offer, we need a few details about your finances. Don't worry, this is quick and secure!</p>
-  </div>
-
-  <!-- Main Content -->
-  <div class="financial-details-content">
-    <!-- Upload Section -->
-    <div class="upload-section">
-      <div class="upload-box">
-        <div class="bank-doc-illustration">
-          <img src="assets/img/bank-doc.png" alt="Bank Statement Illustration" />
+<div class="loan-application bg-gradient-to-b from-beige-50 to-beige-100 min-h-screen py-8 md:py-12">
+  <div class="container mx-auto px-4 sm:px-6 max-w-6xl">
+    <!-- Progress Indicator -->
+    <div class="mb-10">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold text-navy-800">Step 3 of 4: Financial Information</h2>
+        <span class="text-sm text-slate-600">75% completed</span>
+      </div>
+      <div class="relative">
+        <div class="h-2 bg-beige-200 rounded-full overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-gold-400 to-gold-300 rounded-full transition-all duration-500" 
+               style="width: 75%"></div>
         </div>
-        <h2>Upload Bank Statements</h2>
-        <p>Upload your latest bank statement for automatic filling</p>
-
-        <!-- Styled File Upload -->
-        <div class="file-upload-container">
-          <label for="bankStatementUpload" class="custom-file-upload">
-            <span class="upload-btn">Choose Bank Statement</span>
-            <span class="file-name">{{ selectedFileName || 'No file selected' }}</span>
-          </label>
-          <input
-            type="file"
-            id="bankStatementUpload"
-            accept="image/*,.pdf"
-            (change)="onFileSelected($event)"
-            required
-            [disabled]="isProcessing"
-          />
-        </div>
-
-        <!-- OCR Feedback -->
-        <div *ngIf="uploadSuccess" class="upload-success">
-          <span class="success-text">✅ Document uploaded</span>
-        </div>
-        <div *ngIf="ocrConfidence !== null && ocrConfidence < 80" class="upload-warning">
-          <span class="warning-text">⚠️ OCR confidence: {{ ocrConfidence }}%. Verify extracted data.</span>
-        </div>
-        <div *ngIf="ocrError" class="upload-error">
-          <span class="error-text">{{ ocrError }}</span>
-        </div>
-        <div *ngIf="isProcessing" class="processing">
-          <span>Processing document...</span>
+        <div class="flex justify-between mt-2">
+          <div class="w-8 h-8 rounded-full bg-navy-700 flex items-center justify-center text-white font-medium shadow-md">
+            1
+          </div>
+          <div class="w-8 h-8 rounded-full bg-navy-700 flex items-center justify-center text-white font-medium shadow-md">
+            2
+          </div>
+          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-navy-800 to-navy-700 flex items-center justify-center text-white font-medium shadow-md">
+            3
+          </div>
+          <div class="w-8 h-8 rounded-full bg-beige-200 flex items-center justify-center text-slate-500 font-medium">
+            4
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Financial Details Form -->
-    <form [formGroup]="financialInfoForm" class="financial-details-form">
-      <div class="form-group">
-        <label for="primaryBank">Primary Bank</label>
-        <input
-          type="text"
-          id="primaryBank"
-          formControlName="primaryBank"
-          placeholder="Enter Bank Name"
-          required
-        />
-        <div *ngIf="financialInfoForm.get('primaryBank')?.touched && financialInfoForm.get('primaryBank')?.invalid" class="error-message">
-          Primary Bank is required
+    <!-- Main Content -->
+    <div class="flex flex-col lg:flex-row gap-8">
+      <!-- Bank Statement Upload Section -->
+      <div class="w-full lg:w-1/2">
+        <div class="bg-white rounded-2xl shadow-md p-6 h-full border border-beige-200">
+          <div class="text-center mb-6">
+            <h3 class="text-2xl font-bold text-navy-800 mb-2" style="font-family: 'Playfair Display', serif;">
+              Upload Bank Statement
+            </h3>
+            <p class="text-slate-600">
+              We'll automatically extract your financial details
+            </p>
+          </div>
+
+          <!-- Upload Box -->
+          <div class="border-2 border-dashed border-beige-300 rounded-xl p-6 text-center transition-all hover:border-gold-400 hover:bg-gold-50 hover:shadow-sm"
+               (dragover)="onDragOver($event)"
+               (dragleave)="onDragLeave($event)"
+               (drop)="onDrop($event)">
+            <div class="max-w-[100px] mx-auto mb-6">
+              <img src="assets/img/bank-doc.png" alt="Bank Statement" class="w-full h-auto opacity-80">
+            </div>
+            
+            <div class="mb-4">
+              <label for="bankStatementUpload" class="cursor-pointer">
+                <div class="px-6 py-3 bg-gradient-to-r from-gold-400 to-gold-300 text-navy-800 font-semibold rounded-lg inline-flex items-center hover:from-gold-300 hover:to-gold-200 transition-all">
+                  <i class="fas fa-file-invoice-dollar mr-2"></i>
+                  <span>Choose Bank Statement</span>
+                </div>
+                <input id="bankStatementUpload" type="file" class="hidden" (change)="onFileSelected($event)" accept="image/*,.pdf">
+              </label>
+            </div>
+            
+            <p class="text-sm text-slate-500 mb-2">or drag and drop files here</p>
+            <p class="text-xs text-slate-400">Supported formats: JPG, PNG, PDF (max 5MB)</p>
+            
+            <!-- File Info -->
+            <div *ngIf="selectedFileName" class="mt-4 p-3 bg-beige-100 rounded-lg text-left">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center truncate">
+                  <i class="fas fa-file-alt text-gold-500 mr-2"></i>
+                  <span class="truncate">{{selectedFileName}}</span>
+                </div>
+                <button *ngIf="!isProcessing" class="text-slate-500 hover:text-red-500" (click)="clearFile()">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+            
+            <!-- Processing State -->
+            <div *ngIf="isProcessing" class="mt-6">
+              <div class="flex flex-col items-center">
+                <div class="w-12 h-12 border-4 border-gold-300 border-t-gold-500 rounded-full animate-spin mb-3"></div>
+                <p class="text-sm text-slate-600">Processing your bank statement...</p>
+              </div>
+            </div>
+            
+            <!-- OCR Results -->
+            <div *ngIf="ocrConfidence !== null" class="mt-6">
+              <div class="flex items-center justify-center">
+                <div class="flex-shrink-0">
+                  <div class="w-10 h-10 rounded-full flex items-center justify-center"
+                       [ngClass]="{
+                         'bg-emerald-100 text-emerald-600': ocrConfidence >= 80,
+                         'bg-amber-100 text-amber-600': ocrConfidence < 80 && ocrConfidence >= 50,
+                         'bg-red-100 text-red-600': ocrConfidence < 50
+                       }">
+                    <i class="fas" 
+                       [ngClass]="{
+                         'fa-check': ocrConfidence >= 80,
+                         'fa-exclamation': ocrConfidence < 80 && ocrConfidence >= 50,
+                         'fa-times': ocrConfidence < 50
+                       }"></i>
+                  </div>
+                </div>
+                <div class="ml-3">
+                  <p class="text-sm font-medium text-slate-800">
+                    {{ocrConfidence >= 80 ? 'High confidence' : 
+                     ocrConfidence >= 50 ? 'Medium confidence' : 'Low confidence'}} detection
+                  </p>
+                  <p class="text-xs text-slate-500">
+                    Confidence: {{ocrConfidence}}% - Please verify extracted details
+                  </p>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Error State -->
+            <div *ngIf="ocrError" class="mt-6 p-3 bg-red-50 rounded-lg text-red-600 text-sm flex items-start">
+              <i class="fas fa-exclamation-circle mt-1 mr-2"></i>
+              <div>
+                <p class="font-medium">{{ocrError}}</p>
+                <p class="mt-1">Please enter your details manually</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="form-group">
-        <label for="bankAccount">Bank Account</label>
-        <input
-          type="text"
-          id="bankAccount"
-          formControlName="bankAccount"
-          placeholder="*******************************"
-          required
-        />
-        <div *ngIf="financialInfoForm.get('bankAccount')?.touched && financialInfoForm.get('bankAccount')?.invalid" class="error-message">
-          Bank Account is required
+        <!-- Financial Info Form -->
+        <div class="w-full lg:w-1/2">
+          <div class="bg-white rounded-2xl shadow-md p-6 h-full border border-beige-200">
+            <form [formGroup]="financialInfoForm" class="space-y-6">
+              <!-- Form Header -->
+              <div class="mb-6">
+                <h3 class="text-2xl font-bold text-navy-800 mb-2" style="font-family: 'Playfair Display', serif;">
+                  Financial Details
+                </h3>
+                <p class="text-slate-600">
+                  Complete your financial information for verification
+                </p>
+              </div>
+              
+              <!-- Primary Bank -->
+              <div class="form-group">
+                <label class="block text-sm font-medium text-slate-700 mb-1">
+                  Primary Bank
+                  <span *ngIf="isFieldProcessing('primaryBank')" class="ml-2 text-xs text-gold-500 animate-pulse">
+                    <i class="fas fa-spinner fa-spin mr-1"></i> Detecting...
+                  </span>
+                  <span *ngIf="isFieldFilled('primaryBank')" class="ml-2 text-xs text-emerald-500">
+                    <i class="fas fa-check-circle mr-1"></i> Auto-filled
+                  </span>
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+                    <i class="fas fa-university"></i>
+                  </span>
+                  <input
+                    type="text"
+                    formControlName="primaryBank"
+                    [class.border-gold-300]="isFieldProcessing('primaryBank')"
+                    [class.border-emerald-300]="isFieldFilled('primaryBank')"
+                    class="w-full p-3 pl-12 rounded-lg border border-beige-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-100 transition-all"
+                    placeholder="Your primary bank"
+                    style="text-indent: 24px;"
+                  >
+                </div>
+                <div *ngIf="financialInfoForm.get('primaryBank')?.touched && financialInfoForm.get('primaryBank')?.invalid" class="mt-1 text-sm text-red-600">
+                  <i class="fas fa-exclamation-circle mr-1"></i>
+                  Primary bank is required
+                </div>
+              </div>
+
+              <!-- Bank Account -->
+              <div class="form-group">
+                <label class="block text-sm font-medium text-slate-700 mb-1">
+                  Bank Account Number
+                  <span *ngIf="isFieldProcessing('bankAccount')" class="ml-2 text-xs text-gold-500 animate-pulse">
+                    <i class="fas fa-spinner fa-spin mr-1"></i> Detecting...
+                  </span>
+                  <span *ngIf="isFieldFilled('bankAccount')" class="ml-2 text-xs text-emerald-500">
+                    <i class="fas fa-check-circle mr-1"></i> Auto-filled
+                  </span>
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+                    <i class="fas fa-credit-card"></i>
+                  </span>
+                  <input
+                    type="text"
+                    formControlName="bankAccount"
+                    [class.border-gold-300]="isFieldProcessing('bankAccount')"
+                    [class.border-emerald-300]="isFieldFilled('bankAccount')"
+                    class="w-full p-3 pl-12 rounded-lg border border-beige-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-100 transition-all"
+                    placeholder="Your account number"
+                    style="text-indent: 24px;"
+                  >
+                </div>
+                <div *ngIf="financialInfoForm.get('bankAccount')?.touched && financialInfoForm.get('bankAccount')?.invalid" class="mt-1 text-sm text-red-600">
+                  <i class="fas fa-exclamation-circle mr-1"></i>
+                  Bank account number is required
+                </div>
+              </div>
+
+              <!-- Monthly Income -->
+              <div class="form-group">
+                <label class="block text-sm font-medium text-slate-700 mb-1">
+                  Monthly Income
+                  <span *ngIf="isFieldProcessing('monthlyIncome')" class="ml-2 text-xs text-gold-500 animate-pulse">
+                    <i class="fas fa-spinner fa-spin mr-1"></i> Detecting...
+                  </span>
+                  <span *ngIf="isFieldFilled('monthlyIncome')" class="ml-2 text-xs text-emerald-500">
+                    <i class="fas fa-check-circle mr-1"></i> Auto-filled
+                  </span>
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+                    <i class="fas fa-money-bill-wave"></i>
+                  </span>
+                  <input
+                    type="number"
+                    formControlName="monthlyIncome"
+                    [class.border-gold-300]="isFieldProcessing('monthlyIncome')"
+                    [class.border-emerald-300]="isFieldFilled('monthlyIncome')"
+                    class="w-full p-3 pl-12 rounded-lg border border-beige-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-100 transition-all"
+                    placeholder="Your monthly income"
+                    step="0.01"
+                    style="text-indent: 24px;"
+                  >
+                </div>
+                <div *ngIf="financialInfoForm.get('monthlyIncome')?.touched && financialInfoForm.get('monthlyIncome')?.invalid" class="mt-1 text-sm text-red-600">
+                  <i class="fas fa-exclamation-circle mr-1"></i>
+                  <span *ngIf="financialInfoForm.get('monthlyIncome')?.errors?.['required']">Monthly income is required</span>
+                  <span *ngIf="financialInfoForm.get('monthlyIncome')?.errors?.['min']">Must be a positive value</span>
+                </div>
+              </div>
+
+              <!-- Monthly Expenses -->
+              <div class="form-group">
+                <label class="block text-sm font-medium text-slate-700 mb-1">
+                  Monthly Expenses
+                  <span *ngIf="isFieldProcessing('monthlyExpenses')" class="ml-2 text-xs text-gold-500 animate-pulse">
+                    <i class="fas fa-spinner fa-spin mr-1"></i> Detecting...
+                  </span>
+                  <span *ngIf="isFieldFilled('monthlyExpenses')" class="ml-2 text-xs text-emerald-500">
+                    <i class="fas fa-check-circle mr-1"></i> Auto-filled
+                  </span>
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+                    <i class="fas fa-shopping-cart"></i>
+                  </span>
+                  <input
+                    type="number"
+                    formControlName="monthlyExpenses"
+                    [class.border-gold-300]="isFieldProcessing('monthlyExpenses')"
+                    [class.border-emerald-300]="isFieldFilled('monthlyExpenses')"
+                    class="w-full p-3 pl-12 rounded-lg border border-beige-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-100 transition-all"
+                    placeholder="Your monthly expenses"
+                    step="0.01"
+                    style="text-indent: 24px;"
+                  >
+                </div>
+                <div *ngIf="financialInfoForm.get('monthlyExpenses')?.touched && financialInfoForm.get('monthlyExpenses')?.invalid" class="mt-1 text-sm text-red-600">
+                  <i class="fas fa-exclamation-circle mr-1"></i>
+                  <span *ngIf="financialInfoForm.get('monthlyExpenses')?.errors?.['required']">Monthly expenses is required</span>
+                  <span *ngIf="financialInfoForm.get('monthlyExpenses')?.errors?.['min']">Must be a positive value</span>
+                </div>
+              </div>
+            <!-- Existing Loans -->
+            <div class="form-group">
+              <label class="block text-sm font-medium text-slate-700 mb-1">
+                Existing Loans
+              </label>
+              <div class="relative">
+                <select
+                  formControlName="existingLoans"
+                  class="w-full p-3 pl-12 rounded-lg border border-beige-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-100 transition-all appearance-none bg-white indent-icon"
+                  style="text-indent: 24px;"
+                >
+                  <option value="" disabled selected>Select an option</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+                <span class="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400">
+                  <i class="fas fa-hand-holding-usd"></i>
+                </span>
+                <span class="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 pointer-events-none">
+                  <i class="fas fa-chevron-down"></i>
+                </span>
+              </div>
+              <div *ngIf="financialInfoForm.get('existingLoans')?.touched && financialInfoForm.get('existingLoans')?.invalid" class="mt-1 text-sm text-red-600">
+                <i class="fas fa-exclamation-circle mr-1"></i>
+                Please select an option
+              </div>
+            </div>
+            <!-- Security Notice -->
+            <div class="p-4 bg-beige-50 rounded-lg border border-beige-200 mt-8">
+              <div class="flex">
+                <div class="flex-shrink-0">
+                  <i class="fas fa-shield-alt text-gold-400 mt-1"></i>
+                </div>
+                <div class="ml-3">
+                  <p class="text-sm text-slate-700">
+                    Your financial information is securely encrypted and protected. We comply with all banking regulations to keep your data safe.
+                  </p>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Form Actions -->
+            <div class="flex flex-col sm:flex-row justify-between gap-4 pt-6 border-t border-beige-200">
+              <button type="button" 
+                      (click)="previousStep()"
+                      class="px-6 py-3 rounded-lg border border-beige-300 text-slate-700 font-medium hover:bg-beige-100 transition-colors flex items-center justify-center">
+                <i class="fas fa-arrow-left mr-2"></i>
+                Back
+              </button>
+              
+              <div class="flex gap-4">
+                <button type="button" 
+                        (click)="saveDraft()"
+                        [disabled]="isLoading"
+                        class="px-6 py-3 rounded-lg border border-gold-400 text-gold-500 font-medium hover:bg-gold-50 transition-colors flex items-center justify-center disabled:opacity-50">
+                  <i class="fas fa-save mr-2"></i>
+                  Save Draft
+                </button>
+                
+                <button type="button" 
+                        (click)="submit()"
+                        [disabled]="isLoading || !isFormValid()"
+                        class="px-6 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-300 text-navy-800 font-semibold hover:from-gold-500 hover:to-gold-400 transition-all flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed">
+                  <span>Next Step</span>
+                  <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
       </div>
-
-      <div class="form-group">
-        <label for="monthlyExpenses">Monthly Expenses</label>
-        <input
-          type="number"
-          id="monthlyExpenses"
-          formControlName="monthlyExpenses"
-          placeholder="00.0 $"
-          required
-        />
-        <div *ngIf="financialInfoForm.get('monthlyExpenses')?.touched && financialInfoForm.get('monthlyExpenses')?.invalid" class="error-message">
-          Monthly Expenses is required
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="existingLoans">Existing Loans</label>
-        <select
-          id="existingLoans"
-          formControlName="existingLoans"
-          required
-        >
-          <option value="" disabled selected hidden>Select</option>
-          <option value="yes">Yes</option>
-          <option value="no">No</option>
-        </select>
-        <div *ngIf="financialInfoForm.get('existingLoans')?.touched && financialInfoForm.get('existingLoans')?.invalid" class="error-message">
-          Please select an option
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="monthlyIncome">Monthly Income (Net)</label>
-        <input
-          type="number"
-          id="monthlyIncome"
-          formControlName="monthlyIncome"
-          placeholder="00.0 $"
-          required
-        />
-        <div *ngIf="financialInfoForm.get('monthlyIncome')?.touched && financialInfoForm.get('monthlyIncome')?.invalid" class="error-message">
-          Monthly Income is required
-        </div>
-      </div>
-
-      <!-- Secure Data Notice -->
-      <p class="secure-data-text">
-        Your data is securely encrypted and will only be used to process your loan application in compliance with banking regulations.
-      </p>
-
-      <!-- Actions -->
-      <div class="actions-container">
-        <button type="button" class="btn-save-draft" (click)="saveDraft()" [disabled]="isLoading">
-          <span *ngIf="isLoading">Saving...</span>
-          <span *ngIf="!isLoading">Save as Draft</span>
-        </button>
-        <div class="navigation-buttons">
-          <button type="button" class="btn-previous" (click)="previousStep()" [disabled]="isLoading">Previous</button>
-          <button type="button" class="btn-next" (click)="submit()" [disabled]="isLoading || !isFormValid()">
-            <span *ngIf="isLoading">Processing...</span>
-            <span *ngIf="!isLoading">Next Step</span>
-          </button>
-        </div>
-      </div>
-    </form>
+    </div>
   </div>
 </div>

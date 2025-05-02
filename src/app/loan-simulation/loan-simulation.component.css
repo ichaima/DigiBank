@@ -1,213 +1,232 @@
-/* MAIN CONTENT */
-.loan-simulation {
-  background-color: rgba(249, 250, 251, 0.88);
-  min-height: calc(100vh - 120px);
-  padding-top: 120px;
-  padding-bottom: 80px;
-}
-
-.container {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 20px;
-}
-
-/* TITLE AND SUBTITLE */
-.title h1 {
-  font-size: 36px;
-  font-family: 'ADLaM Display', sans-serif;
-  background: linear-gradient(90deg, #102C57 0%, #5C65D6 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  margin-bottom: 10px;
-  text-align: center;
-}
-
-.title p {
-  font-size: 18px;
-  color: rgba(0, 0, 0, 0.57);
-  margin-bottom: 30px;
-  text-align: center;
-  font-weight: bold;
-}
-
-/* PROGRESS INDICATOR */
+/* loan-simulation.component.css */
 .progress-indicator {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 30px;
   position: relative;
 }
 
-.progress-indicator::before {
-  content: '';
-  position: absolute;
-  top: 25%;
-  left: 20px;
-  right: 20px;
-  height: 3px;
-  background-color: #E5E7EA;
-  z-index: 0;
+.progress-indicator .step {
+  text-align: center;
 }
 
-.step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  z-index: 1;
+/* Add to your loan-simulation.component.css */
+select {
+  background-color: white;
+  background-image: 
+    linear-gradient(45deg, transparent 50%, var(--gold-400) 50%),
+    linear-gradient(135deg, var(--gold-400) 50%, transparent 50%);
+  background-position:
+    calc(100% - 20px) calc(1em + 2px),
+    calc(100% - 15px) calc(1em + 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  -webkit-appearance: none;
+  -moz-appearance: none;
 }
 
-.circle {
+select:focus {
+  border-color: var(--gold-400);
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.3);
+  outline: none;
+}
+
+select option {
+  background: white;
+  color: var(--navy-800);
+}
+
+select option:checked {
+  background-color: var(--gold-50);
+  font-weight: 600;
+}
+
+/* For the insurance selector specifically */
+.insurance-selector {
+  background-color: white;
+  border: 1px solid var(--beige-300);
+  border-radius: 0.5rem;
+}
+
+.insurance-selector:focus {
+  border-color: var(--gold-400);
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.3);
+}
+.progress-indicator .circle {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background-color: #E5E7EA;
-  color: #102C57;
+  margin: 0 auto;
   display: flex;
+  align-items: center;
   justify-content: center;
-  align-items: center;
-  font-size: 16px;
   font-weight: bold;
-  font-family: 'League Spartan', sans-serif;
-  margin-bottom: 5px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   transition: all 0.3s ease;
 }
 
-.step.active .circle {
-  background-color: #102C57;
-  color: #FFFFFF;
+.progress-indicator .connector {
+  position: relative;
+  top: 20px;
 }
 
-.step span {
-  font-size: 14px;
-  color: rgba(0, 0, 0, 0.69);
-  text-align: center;
-  font-family: 'League Spartan', sans-serif;
+.progress-indicator .step.active .circle {
+  transform: scale(1.1);
 }
 
-.step.active span {
-  color: #102C57;
-  font-weight: bold;
-}
-
-/* LOAN DETAILS SECTION */
-.loan-details {
-  background-color: #FFFFFF;
-  border-radius: 20px;
-  padding: 20px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-}
-
-/* SECTION TITLES */
-.loan-details h2 {
-  font-size: 20px;
-  color: #102C57;
-  margin-bottom: 10px;
-  font-family: 'League Spartan', sans-serif;
-  font-weight: bold;
-}
-
-/* INPUT FIELDS AND DROPDOWNS */
-.input-container {
-  display: flex;
-  align-items: center;
-  border: 1px solid #E5E7EA;
-  border-radius: 8px;
-  padding: 10px;
-  margin-bottom: 20px;
-  transition: all 0.3s ease;
-}
-
-.input-container input,
-.input-container select {
-  flex: 1;
-  border: none;
-  outline: none;
-  font-size: 16px;
-  padding: 5px;
-  background-color: transparent;
-  color: #102C57;
-}
-
-.input-container select {
-  cursor: pointer;
-}
-
-.input-container span {
-  color: rgba(0, 0, 0, 0.57);
-  margin-left: 10px;
-}
-
-/* SLIDER */
-.slider-container {
-  margin-bottom: 20px;
-}
-
-.slider {
-  width: 100%;
+/* Range input styling */
+input[type="range"] {
   -webkit-appearance: none;
-  height: 8px;
-  background: rgba(179, 179, 179, 0.35);
-  border-radius: 15px;
-  outline: none;
-  opacity: 0.7;
-  transition: opacity 0.2s;
+  height: 6px;
+  border-radius: 3px;
 }
 
-.slider:hover {
-  opacity: 1;
-}
-
-.slider::-webkit-slider-thumb {
+input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  appearance: none;
   width: 20px;
   height: 20px;
-  background: #102C57;
   border-radius: 50%;
+  background: var(--gold-400);
   cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s ease;
 }
 
-.slider-labels {
-  display: flex;
-  justify-content: space-between;
-  font-size: 14px;
-  color: rgba(0, 0, 0, 0.69);
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
 }
 
-/* NAVIGATION BUTTONS */
-.navigation-buttons {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 30px;
+/* Toggle switch */
+.toggle-checkbox:checked {
+  @apply right-0 border-gold-400;
+  right: 0;
+  border-color: var(--gold-400);
 }
 
-.btn {
-  padding: 12px 24px;
-  border-radius: 100px;
-  font-size: 16px;
+.toggle-checkbox:checked + .toggle-label {
+  @apply bg-gold-400;
+  background-color: var(--gold-400);
+}
+/* Enhanced Toggle Switch */
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 60px;
+  height: 30px;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  transition: .4s;
+  border-radius: 34px;
+}
+
+.toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 22px;
+  width: 22px;
+  left: 4px;
+  bottom: 4px;
+  background-color: white;
+  transition: .4s;
+  border-radius: 50%;
+}
+
+/* Add to your CSS */
+.loan-purpose-enter {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+.loan-purpose-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+  transition: all 0.3s ease-out;
+}
+
+/* Add micro-interactions for buttons */
+button[type="button"] {
+  transition: all 0.2s ease;
+}
+
+button[type="button"]:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+button[type="button"]:active {
+  transform: translateY(0);
+}
+
+input:checked + .toggle-slider {
+  background-color: var(--gold-500);
+}
+
+input:checked + .toggle-slider:before {
+  transform: translateX(30px);
+}
+
+/* Active state for better visibility */
+input:focus + .toggle-slider {
+  box-shadow: 0 0 1px var(--gold-500);
+}
+
+/* Optional: Add ON/OFF labels */
+.toggle-switch .labels {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 100%;
+  font-size: 10px;
+  color: white;
   font-weight: bold;
-  border: none;
-  cursor: pointer;
+  text-align: center;
+  pointer-events: none;
+}
+
+.toggle-switch .labels:after {
+  content: "OFF";
+  position: absolute;
+  right: 10px;
+}
+
+input:checked ~ .labels:after {
+  content: "ON";
+  left: 10px;
+  right: auto;
+}
+/* Form elements */
+input, select {
   transition: all 0.3s ease;
 }
 
-.previous-btn {
-  background-color: #E5E7EA;
-  color: #102C57;
+input:focus, select:focus {
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.3);
 }
 
-.next-btn {
-  background-color: #102C57;
-  color: white;
-}
-
-.btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-}
-
-.btn:active {
-  transform: scale(0.95);
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .progress-indicator .step {
+    font-size: 0.8rem;
+  }
+  
+  .progress-indicator .circle {
+    width: 32px;
+    height: 32px;
+    font-size: 0.9rem;
+  }
+  
+  .progress-indicator .connector {
+    top: 16px;
+  }
 }

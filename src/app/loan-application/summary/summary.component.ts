@@ -9,8 +9,7 @@ import { forkJoin, take } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon'; 
 import { DocumentPreviewComponent } from '../document-preview/document-preview.component';
 import { MatDialog } from '@angular/material/dialog';
-
-
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 interface Document {
   type: string;
@@ -24,7 +23,13 @@ interface Document {
 @Component({
   selector: 'app-summary',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatIconModule],
+  imports: [
+    CommonModule, 
+    FormsModule, 
+    RouterModule, 
+    MatIconModule,
+    MatProgressSpinnerModule
+  ],
   templateUrl: './summary.component.html',
   styleUrls: ['./summary.component.css'],
 })
@@ -45,43 +50,42 @@ export class SummaryComponent implements OnInit {
   ) {}
 
   ngOnInit() {
-    console.log('Initializing summary component');
+    this.loadApplicationSummary();
+  }
+
+  private loadApplicationSummary() {
     this.loanAppService.getSummary().subscribe({
       next: (response) => {
-        console.log('Summary response:', JSON.stringify(response, null, 2));
         const data = response.data || {};
-        this.simulationData = {
-          loanSimulation: data.loanSimulation || {},
-          selectedOffer: data.selectedOffer || {},
-        };
-        this.personalInfo = data.stepData?.step1 || {};
-        this.employmentInfo = data.stepData?.step2 || {};
-        this.financialInfo = data.stepData?.step3 || {};
-        this.processDocuments(data.documents || []);
+        this.processResponseData(data);
         this.isLoading = false;
-        console.log('Parsed data:', {
-          simulationData: this.simulationData,
-          personalInfo: this.personalInfo,
-          employmentInfo: this.employmentInfo,
-          financialInfo: this.financialInfo,
-          uploadedDocuments: this.uploadedDocuments,
-        });
       },
       error: (err) => {
         console.error('Error loading summary:', err);
-        this.isLoading = false;
-        this.router.navigate(['/error'], {
-          state: { message: 'Failed to load summary' },
-        });
-      },
+        this.handleError('Failed to load summary');
+      }
     });
+  }
+
+  private processResponseData(data: any) {
+    this.simulationData = {
+      loanSimulation: data.loanSimulation || {},
+      selectedOffer: data.selectedOffer || {},
+      purchasePurpose: data.loanSimulation?.purchasePurpose || '', // Get from loanSimulation
+      insurance: data.loanSimulation?.insurance || false
+    };
+    
+    this.personalInfo = data.stepData?.step1 || {};
+    this.employmentInfo = data.stepData?.step2 || {};
+    this.financialInfo = data.stepData?.step3 || {};
+    this.processDocuments(data.documents || []);
   }
 
   private processDocuments(documents: any[]) {
     this.uploadedDocuments = documents.map((doc) => {
       const fileUrl = doc.fileUrl.startsWith('http') ? doc.fileUrl : `http://localhost:9090${doc.fileUrl}`;
-      console.log('Processing document:', doc);
       const extension = (doc.originalName || doc.fileName)?.split('.').pop()?.toLowerCase() || 'pdf';
+      
       return {
         type: doc.type || 'Unknown',
         name: doc.originalName || doc.fileName || 'Unnamed file',
@@ -91,12 +95,17 @@ export class SummaryComponent implements OnInit {
         thumbnail: `assets/img/${extension === 'pdf' ? 'pdf-icon' : 'file-icon'}.png`,
       };
     });
-    console.log('Processed documents:', this.uploadedDocuments);
+  }
+
+  private handleError(message: string) {
+    this.isLoading = false;
+    this.router.navigate(['/error'], {
+      state: { message }
+    });
   }
 
   get loanDetails() {
     const offer = this.simulationData.selectedOffer || {};
-    console.log('loanDetails offer:', offer);
     return {
       amount: offer.loanAmount || null,
       interestRate: offer.interestRate || null,
@@ -137,54 +146,79 @@ export class SummaryComponent implements OnInit {
       : 'Not provided';
   }
 
-  previewDocument(doc: Document) {
-    this.dialog.open(DocumentPreviewComponent, {
-      data: {
-        title: doc.name,
-        url: doc.url,
-        type: doc.extension,
-      },
-      width: '80%',
-      maxHeight: '90vh',
-    });
+  getPurposeDisplayName(purposeKey: string): string {
+    const purposeMap: Record<string, string> = {
+      'debt_consolidation': 'Debt Consolidation',
+      'home_improvement': 'Home Improvement',
+      'medical': 'Medical Expenses',
+      'education': 'Education',
+      'other': 'Other Purpose'
+    };
+    return purposeMap[purposeKey] || purposeKey;
   }
 
+// In summary.component.ts
+previewDocument(doc: Document) {
+  // Get the URL string - no need to check instanceof SafeUrl
+  const url = typeof doc.url === 'string' ? doc.url : 
+             (doc.url as any).changingThisBreaksApplicationSecurity || '';
+  
+  this.dialog.open(DocumentPreviewComponent, {
+    data: {
+      title: doc.name,
+      url: url,
+      type: doc.extension,
+    },
+    width: '80%',
+    maxHeight: '90vh',
+    panelClass: 'document-preview-dialog',
+    ariaLabel: 'Document preview',
+    disableClose: false,
+    autoFocus: false
+  });
+}
+
   goBackToEdit() {
-    this.router.navigate(['/loan-application']);
+    this.router.navigate(['/loan-application/personal-info']);
   }
 
   onSubmit() {
     if (!this.agreeToTerms || this.isLoading) return;
 
     this.isLoading = true;
-    const submissionData = {
+    const submissionData = this.prepareSubmissionData();
+
+    this.loanAppService.submitApplication(submissionData).subscribe({
+      next: (response: any) => {
+        this.handleSubmissionSuccess(response, submissionData);
+      },
+      error: (err) => {
+        this.handleError('Failed to submit application');
+      }
+    });
+  }
+
+  private prepareSubmissionData() {
+    return {
       personal: { ...this.personalInfo },
       loan: {
         ...this.loanDetails,
         ...this.simulationData.selectedOffer,
+        purchasePurpose: this.simulationData.purchasePurpose,
+        insurance: this.simulationData.insurance
       },
       employment: { ...this.employmentInfo },
       financial: { ...this.financialInfo },
     };
+  }
 
-    this.loanAppService.submitApplication(submissionData).subscribe({
-      next: (response: any) => {
-        const applicationId = response.applicationId;
-        console.log('Final submission data:', submissionData);
-        this.isLoading = false;
-        this.router.navigate(['/loan-application/submission'], {
-          state: {
-            applicationData: submissionData,
-            applicationId: applicationId,
-          },
-        });
-      },
-      error: (err) => {
-        console.error('Failed to submit:', err);
-        this.isLoading = false;
-        this.router.navigate(['/error'], {
-          state: { message: 'Failed to submit application' },
-        });
+  private handleSubmissionSuccess(response: any, submissionData: any) {
+    const applicationId = response.applicationId;
+    this.isLoading = false;
+    this.router.navigate(['/loan-application/submission'], {
+      state: {
+        applicationData: submissionData,
+        applicationId: applicationId,
       },
     });
   }

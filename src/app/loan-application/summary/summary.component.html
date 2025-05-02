@@ -1,180 +1,363 @@
-<div class="summary-container">
-  <!-- Progress Tracker -->
-  <div class="progress-container">
-    <div class="progress-bar">
-      <div class="progress" style="width: 100%;"></div>
-    </div>
-    <div class="progress-steps">
-      <div class="progress-step" [class.active]="true">1</div>
-      <div class="progress-step" [class.active]="true">2</div>
-      <div class="progress-step" [class.active]="true">3</div>
-      <div class="progress-step active">4</div>
-    </div>
-    <div class="progress-labels">
-      <span>Personal</span>
-      <span>Employment</span>
-      <span>Financial</span>
-      <span>Summary</span>
-    </div>
-  </div>
-
-  <!-- Header -->
-  <div class="header">
-    <h1>Review Your Application</h1>
-    <p class="subheader">Please verify all information before submission</p>
-  </div>
-
-  <!-- Loading State -->
-  <div *ngIf="isLoading" class="loading-state">
-    <div class="spinner"></div>
-    <p>Loading your application details...</p>
-  </div>
-
-  <!-- Main Content -->
-  <div *ngIf="!isLoading" class="summary-content">
-    <!-- Loan Summary Card -->
-    <div class="summary-card highlight-card">
-      <div class="card-header">
-        <h2>Loan Overview</h2>
-        <span class="badge">Ready for Submission</span>
+<div class="loan-application bg-gradient-to-b from-beige-50 to-beige-100 min-h-screen py-8 md:py-12">
+  <div class="container mx-auto px-4 sm:px-6 max-w-6xl">
+    <!-- Progress Indicator -->
+    <div class="mb-10">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold text-navy-800">Step 4 of 4: Application Summary</h2>
+        <span class="text-sm text-slate-600">100% completed</span>
       </div>
-      <div class="card-body">
-        <div class="loan-highlights">
-          <div class="highlight-item">
-            <span class="highlight-label">Loan Amount</span>
-            <span class="highlight-value">
-              {{ loanDetails.amount !== null ? (loanDetails.amount | currency:'':'symbol':'1.3-3') : 'Calculating...' }}
-            </span>
+      <div class="relative">
+        <div class="h-2 bg-beige-200 rounded-full overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-gold-400 to-gold-300 rounded-full transition-all duration-500" 
+               style="width: 100%"></div>
+        </div>
+        <div class="flex justify-between mt-2">
+          <div class="w-8 h-8 rounded-full bg-navy-700 flex items-center justify-center text-white font-medium shadow-md">
+            1
           </div>
-          <div class="highlight-item">
-            <span class="highlight-label">Interest Rate</span>
-            <span class="highlight-value">
-              {{ loanDetails.interestRate !== null ? (loanDetails.interestRate + '%') : 'Calculating...' }}
-            </span>
+          <div class="w-8 h-8 rounded-full bg-navy-700 flex items-center justify-center text-white font-medium shadow-md">
+            2
           </div>
-          <div class="highlight-item">
-            <span class="highlight-label">Term</span>
-            <span class="highlight-value">
-              {{ loanDetails.term !== null ? (loanDetails.term + ' months') : 'Calculating...' }}
-            </span>
+          <div class="w-8 h-8 rounded-full bg-navy-700 flex items-center justify-center text-white font-medium shadow-md">
+            3
+          </div>
+          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-navy-800 to-navy-700 flex items-center justify-center text-white font-medium shadow-md">
+            4
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Personal Information -->
-    <div class="summary-card">
-      <div class="card-header">
-        <h2>Personal Information</h2>
-        <button class="edit-btn" (click)="router.navigate(['/loan-application/personal-info'])">
-          <i class="edit-icon"></i> Edit
-        </button>
-      </div>
-      <div class="card-body">
-        <div class="detail-grid">
-          <div class="detail-item">
-            <span class="detail-label">Full Name</span>
-            <span class="detail-value">{{ personalInfo?.fullName || 'Not provided' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">National ID</span>
-            <span class="detail-value">{{ personalInfo?.nationalId || 'Not provided' }}</span>
-          </div>
-          <div class="detail-item full-width">
-            <span class="detail-label">Address</span>
-            <span class="detail-value">{{ personalInfo?.address || 'Not provided' }}</span>
-          </div>
-        </div>
-      </div>
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="flex flex-col items-center justify-center py-20">
+      <div class="w-16 h-16 border-4 border-gold-300 border-t-gold-500 rounded-full animate-spin mb-6"></div>
+      <h3 class="text-xl font-semibold text-navy-800 mb-2">Loading your application</h3>
+      <p class="text-slate-600">We're preparing everything for your review</p>
     </div>
 
-    <!-- Employment & Financial Details -->
-    <div class="summary-card">
-      <div class="card-header">
-        <h2>Employment Details</h2>
-        <button class="edit-btn" (click)="router.navigate(['/loan-application/employment-info'])">
-          <i class="edit-icon"></i> Edit
-        </button>
+    <!-- Main Content -->
+    <div *ngIf="!isLoading" class="space-y-8">
+      <!-- Application Header -->
+      <div class="text-center mb-10">
+        <h1 class="text-3xl md:text-4xl font-bold text-navy-800 mb-3" style="font-family: 'Playfair Display', serif;">
+          Review Your Application
+        </h1>
+        <p class="text-lg text-slate-600 max-w-2xl mx-auto">
+          Please verify all information before submission. Your loan decision will be based on these details.
+        </p>
       </div>
-      <div class="card-body">
-        <div class="detail-grid">
-          <div class="detail-item">
-            <span class="detail-label">Employer</span>
-            <span class="detail-value">{{ employmentInfo?.companyName || 'Not provided' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Job Title</span>
-            <span class="detail-value">{{ employmentInfo?.jobTitle || 'Not provided' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Monthly Income</span>
-            <span class="detail-value">{{ formattedIncome }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label">Primary Bank</span>
-            <span class="detail-value">{{ financialInfo?.primaryBank || 'Not provided' }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-<!-- Uploaded Documents -->
-<div class="summary-card documents-card">
-  <div class="card-header">
-    <h2>Supporting Documents</h2>
-  </div>
-  <div class="card-body">
-    <div *ngIf="uploadedDocuments.length === 0" class="no-documents">
-      <mat-icon class="empty-icon">description</mat-icon>
-      <p>No documents uploaded</p>
-    </div>
 
-    <div class="documents-grid" *ngIf="uploadedDocuments.length > 0">
-      <div *ngFor="let doc of uploadedDocuments" class="document-card">
-        <div class="document-thumbnail" 
-             [ngStyle]="{'background-image': 'url(assets/img/' + (doc.extension === 'pdf' ? 'pdf-icon' : 'file-icon') + '.png)'}">
+      <!-- Loan Summary Card (Highlight) -->
+      <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-beige-200 transform transition-all hover:shadow-xl">
+        <div class="bg-gradient-to-r from-navy-700 to-navy-800 p-6">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-white mb-1">Loan Overview</h2>
+              <p class="text-beige-200">Your personalized loan offer</p>
+            </div>
+            <div class="mt-4 md:mt-0">
+              <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gold-100 text-navy-800">
+                <i class="fas fa-check-circle mr-2"></i>
+                Ready for Submission
+              </span>
+            </div>
+          </div>
         </div>
-        <div class="document-info">
-          <span class="document-type">{{ doc?.type || 'Document' }}</span>
-          <span class="document-name">{{ doc?.name || 'Unnamed file' }}</span>
+        
+        <div class="p-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Loan Amount -->
+            <div class="bg-beige-50 rounded-xl p-5 text-center border border-beige-200 hover:border-gold-300 transition-colors">
+              <div class="w-12 h-12 mx-auto mb-4 rounded-full bg-gold-100 flex items-center justify-center text-gold-500">
+                <i class="fas fa-hand-holding-usd text-xl"></i>
+              </div>
+              <h3 class="text-sm font-medium text-slate-500 mb-1">Loan Amount</h3>
+              <p class="text-2xl font-bold text-navy-800">
+                {{ loanDetails.amount !== null ? (loanDetails.amount | currency:'':'symbol':'1.0-0') : 'Calculating...' }}
+              </p>
+            </div>
+            
+            <!-- Interest Rate -->
+            <div class="bg-beige-50 rounded-xl p-5 text-center border border-beige-200 hover:border-gold-300 transition-colors">
+              <div class="w-12 h-12 mx-auto mb-4 rounded-full bg-gold-100 flex items-center justify-center text-gold-500">
+                <i class="fas fa-percent text-xl"></i>
+              </div>
+              <h3 class="text-sm font-medium text-slate-500 mb-1">Interest Rate</h3>
+              <p class="text-2xl font-bold text-navy-800">
+                {{ loanDetails.interestRate !== null ? (loanDetails.interestRate + '%') : 'Calculating...' }}
+              </p>
+            </div>
+            
+            <!-- Term -->
+            <div class="bg-beige-50 rounded-xl p-5 text-center border border-beige-200 hover:border-gold-300 transition-colors">
+              <div class="w-12 h-12 mx-auto mb-4 rounded-full bg-gold-100 flex items-center justify-center text-gold-500">
+                <i class="fas fa-calendar-alt text-xl"></i>
+              </div>
+              <h3 class="text-sm font-medium text-slate-500 mb-1">Term</h3>
+              <p class="text-2xl font-bold text-navy-800">
+                {{ loanDetails.term !== null ? (loanDetails.term + ' months') : 'Calculating...' }}
+              </p>
+            </div>
+          </div>
+          
+          <!-- Additional Loan Details -->
+          <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white p-5 rounded-xl border border-beige-200">
+              <div class="flex items-start">
+                <div class="flex-shrink-0 mr-4 text-gold-500">
+                  <i class="fas fa-building text-xl"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-medium text-slate-500 mb-1">Bank Name</h3>
+                  <p class="text-lg font-semibold text-navy-800">
+                    {{ loanDetails.bankName || 'Not specified' }}
+                  </p>
+                </div>
+              </div>
+            </div>
+            
+            <div class="bg-white p-5 rounded-xl border border-beige-200">
+              <div class="flex items-start">
+                <div class="flex-shrink-0 mr-4 text-gold-500">
+                  <i class="fas fa-money-bill-wave text-xl"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-medium text-slate-500 mb-1">Monthly Payment</h3>
+                  <p class="text-lg font-semibold text-navy-800">
+                    {{ loanDetails.monthlyPayment !== null ? (loanDetails.monthlyPayment | currency:'':'symbol':'1.0-0') : 'Calculating...' }}
+                  </p>
+                </div>
+              </div>
+            </div>
+            
+            <!-- In the purpose section of summary.component.html -->
+            <div class="bg-white p-5 rounded-xl border border-beige-200">
+              <div class="flex items-start">
+                <div class="flex-shrink-0 mr-4 text-gold-500">
+                  <i class="fas fa-tags text-xl"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-medium text-slate-500 mb-1">Purpose</h3>
+                  <p class="text-lg font-semibold text-navy-800">
+                    {{ getPurposeDisplayName(simulationData.loanSimulation?.purchasePurpose) || 'Not specified' }}
+                 </p>
+                </div>
+              </div>
+            </div>
+            
+            <div class="bg-white p-5 rounded-xl border border-beige-200">
+              <div class="flex items-start">
+                <div class="flex-shrink-0 mr-4 text-gold-500">
+                  <i class="fas fa-shield-alt text-xl"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-medium text-slate-500 mb-1">Insurance</h3>
+                  <p class="text-lg font-semibold text-navy-800">
+                    {{ simulationData?.insurance ? 'Included' : 'Not included' }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="document-actions">
-          <div class="custom-tooltip">
-            <button mat-icon-button 
-                    (click)="previewDocument(doc)" 
-                    [disabled]="!doc?.url" 
-                    class="preview-btn">
-              <mat-icon class="preview-icon"></mat-icon>
+      </div>
+
+      <!-- Personal Information Card -->
+      <div class="bg-white rounded-2xl shadow-md overflow-hidden border border-beige-200">
+        <div class="border-b border-beige-200 p-6 flex justify-between items-center">
+          <h2 class="text-xl font-bold text-navy-800">Personal Information</h2>
+          <button (click)="router.navigate(['/loan-application/personal-info'])"
+                  class="px-4 py-2 bg-beige-100 hover:bg-beige-200 text-navy-700 rounded-lg transition-colors flex items-center">
+            <i class="fas fa-pencil-alt mr-2"></i>
+            Edit
+          </button>
+        </div>
+        
+        <div class="p-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-4">
+              <div>
+                <h3 class="text-sm font-medium text-slate-500">Full Name</h3>
+                <p class="text-lg text-navy-800 font-medium mt-1">{{ personalInfo?.fullName || 'Not provided' }}</p>
+              </div>
+              
+              <div>
+                <h3 class="text-sm font-medium text-slate-500">National ID</h3>
+                <p class="text-lg text-navy-800 font-medium mt-1">{{ personalInfo?.nationalId || 'Not provided' }}</p>
+              </div>
+            </div>
+            
+            <div class="space-y-4">
+              <div>
+                <h3 class="text-sm font-medium text-slate-500">Date of Birth</h3>
+                <p class="text-lg text-navy-800 font-medium mt-1">{{ formattedDOB }}</p>
+              </div>
+              
+              <div>
+                <h3 class="text-sm font-medium text-slate-500">Marital Status</h3>
+                <p class="text-lg text-navy-800 font-medium mt-1">{{ personalInfo?.maritalStatus || 'Not provided' }}</p>
+              </div>
+            </div>
+            
+            <div class="md:col-span-2">
+              <h3 class="text-sm font-medium text-slate-500">Address</h3>
+              <p class="text-lg text-navy-800 font-medium mt-1">{{ personalInfo?.address || 'Not provided' }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Employment & Financial Details Card -->
+      <div class="bg-white rounded-2xl shadow-md overflow-hidden border border-beige-200">
+        <div class="border-b border-beige-200 p-6 flex justify-between items-center">
+          <h2 class="text-xl font-bold text-navy-800">Employment & Financial Details</h2>
+          <button (click)="router.navigate(['/loan-application/employment-info'])"
+                  class="px-4 py-2 bg-beige-100 hover:bg-beige-200 text-navy-700 rounded-lg transition-colors flex items-center">
+            <i class="fas fa-pencil-alt mr-2"></i>
+            Edit
+          </button>
+        </div>
+        
+        <div class="p-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-6">
+              <h3 class="text-lg font-semibold text-navy-800 border-b border-beige-200 pb-2">Employment</h3>
+              
+              <div>
+                <h4 class="text-sm font-medium text-slate-500">Employer</h4>
+                <p class="text-lg text-navy-800 font-medium mt-1">{{ employmentInfo?.companyName || 'Not provided' }}</p>
+              </div>
+              
+              <div>
+                <h4 class="text-sm font-medium text-slate-500">Job Title</h4>
+                <p class="text-lg text-navy-800 font-medium mt-1">{{ employmentInfo?.jobTitle || 'Not provided' }}</p>
+              </div>
+              
+              <div>
+                <h4 class="text-sm font-medium text-slate-500">Monthly Income</h4>
+                <p class="text-lg text-navy-800 font-medium mt-1">{{ formattedIncome }}</p>
+              </div>
+            </div>
+            
+            <div class="space-y-6">
+              <h3 class="text-lg font-semibold text-navy-800 border-b border-beige-200 pb-2">Financial</h3>
+              
+              <div>
+                <h4 class="text-sm font-medium text-slate-500">Primary Bank</h4>
+                <p class="text-lg text-navy-800 font-medium mt-1">{{ financialInfo?.primaryBank || 'Not provided' }}</p>
+              </div>
+              
+              <div>
+                <h4 class="text-sm font-medium text-slate-500">Bank Account</h4>
+                <p class="text-lg text-navy-800 font-medium mt-1">{{ financialInfo?.bankAccount || 'Not provided' }}</p>
+              </div>
+              
+              <div>
+                <h4 class="text-sm font-medium text-slate-500">Monthly Expenses</h4>
+                <p class="text-lg text-navy-800 font-medium mt-1">{{ formattedExpenses }}</p>
+              </div>
+              
+              <div>
+                <h4 class="text-sm font-medium text-slate-500">Existing Loans</h4>
+                <p class="text-lg text-navy-800 font-medium mt-1">
+                  {{ financialInfo?.existingLoans === 'yes' ? 'Yes' : 'No' }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Documents Card -->
+      <div class="bg-white rounded-2xl shadow-md overflow-hidden border border-beige-200">
+        <div class="border-b border-beige-200 p-6">
+          <h2 class="text-xl font-bold text-navy-800">Supporting Documents</h2>
+        </div>
+        
+        <div class="p-6">
+          <div *ngIf="uploadedDocuments.length === 0" class="text-center py-10">
+            <div class="mx-auto w-16 h-16 rounded-full bg-beige-100 flex items-center justify-center text-slate-400 mb-4">
+              <i class="fas fa-folder-open text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-medium text-slate-600 mb-1">No documents uploaded</h3>
+            <p class="text-slate-500">You can add supporting documents in previous steps</p>
+          </div>
+          
+          <div *ngIf="uploadedDocuments.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div *ngFor="let doc of uploadedDocuments" 
+                 class="border border-beige-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+              <div class="flex items-start">
+                <div class="flex-shrink-0 mr-4">
+                  <div class="w-12 h-12 rounded-lg bg-beige-100 flex items-center justify-center text-gold-500">
+                    <i *ngIf="doc.extension === 'pdf'" class="fas fa-file-pdf text-xl"></i>
+                    <i *ngIf="doc.extension !== 'pdf'" class="fas fa-file-image text-xl"></i>
+                  </div>
+                </div>
+                
+                <div class="flex-1 min-w-0">
+                  <h3 class="text-sm font-medium text-navy-800 truncate">{{ doc?.type || 'Document' }}</h3>
+                  <p class="text-sm text-slate-500 truncate">{{ doc?.name || 'Unnamed file' }}</p>
+                  <div class="mt-2 flex space-x-2">
+                    <button (click)="previewDocument(doc)" 
+                            [disabled]="!doc?.url"
+                            class="text-xs px-3 py-1 bg-beige-100 hover:bg-beige-200 text-navy-700 rounded transition-colors flex items-center">
+                      <i class="fas fa-eye mr-1"></i>
+                      Preview
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Terms & Submission -->
+      <div class="bg-white rounded-2xl shadow-md overflow-hidden border border-beige-200">
+        <div class="p-6">
+          <div class="flex items-start">
+            <div class="flex-shrink-0 mt-1 mr-3">
+              <input id="termsAgreement" type="checkbox" [(ngModel)]="agreeToTerms" 
+                     class="h-4 w-4 text-gold-500 focus:ring-gold-300 border-beige-300 rounded">
+            </div>
+            <label for="termsAgreement" class="text-sm text-slate-700">
+              I agree to the <a href="#" class="text-gold-500 hover:text-gold-600 font-medium">Terms & Conditions</a> and 
+              <a href="#" class="text-gold-500 hover:text-gold-600 font-medium">Privacy Policy</a> of DigiBank. 
+              I confirm that all information provided is accurate and complete.
+            </label>
+          </div>
+          
+          <div class="mt-8 flex flex-col-reverse sm:flex-row justify-between gap-4">
+            <button (click)="goBackToEdit()"
+                    class="px-6 py-3 rounded-lg border border-beige-300 text-slate-700 font-medium hover:bg-beige-100 transition-colors flex items-center justify-center">
+              <i class="fas fa-arrow-left mr-2"></i>
+              Back to Edit
             </button>
-            <span class="tooltiptext">Preview Document</span>
+            
+            <button (click)="onSubmit()" 
+                    [disabled]="!agreeToTerms || isLoading"
+                    class="px-6 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-300 text-navy-800 font-semibold hover:from-gold-500 hover:to-gold-400 transition-all flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed">
+              <span *ngIf="!isLoading">Submit Application</span>
+              <span *ngIf="isLoading" class="flex items-center">
+                <i class="fas fa-spinner fa-spin mr-2"></i>
+                Processing...
+              </span>
+            </button>
+          </div>
+          
+          <div class="mt-6 pt-6 border-t border-beige-200">
+            <div class="flex items-start">
+              <div class="flex-shrink-0 text-gold-500 mr-3">
+                <i class="fas fa-shield-alt"></i>
+              </div>
+              <div>
+                <p class="text-sm text-slate-600">
+                  Your information is securely encrypted. DigiBank uses bank-level security to protect your data.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-
-
-
-    <!-- Terms & Submission -->
-    <div class="terms-card">
-      <label class="terms-checkbox">
-        <input type="checkbox" [(ngModel)]="agreeToTerms" />
-        <span class="checkmark"></span>
-        I agree to the <a href="#" class="terms-link"> Terms & Conditions </a> and 
-        <a href="#" class="terms-link"> Privacy Policy </a>
-      </label>
-      
-      <div class="actions-container">
-        <button type="button" class="btn-secondary" (click)="goBackToEdit()">
-          Back to Edit
-        </button>
-        <button type="submit" class="btn-primary" (click)="onSubmit()" [disabled]="!agreeToTerms || isLoading">
-          <span *ngIf="!isLoading">Submit Application</span>
-          <span *ngIf="isLoading" class="submit-loading">
-            <i class="spinner-icon"></i> Processing...
-          </span>
-        </button>
       </div>
     </div>
   </div>

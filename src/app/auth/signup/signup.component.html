@@ -1,88 +1,306 @@
-<div class="signup-container">
-  <!-- Tagline at the top of the page -->
-  <div class="tagline-container">
-    <div class="tagline">
-      <span class="smart">Smart</span>
-      <span class="secure">Secure</span>
-      <span class="seamless">Seamless</span>
-      <span class="simple">Simple</span>
-    </div>
-    <p class="welcome-text">Create Your Account</p>
-    <p class="subtext">Create your account in minutes and take control of your finances.</p>
+<div class="signup-container min-h-screen bg-gradient-to-b from-navy-900 to-navy-800 flex flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+  <!-- Animated Background Elements -->
+  <div class="absolute inset-0 overflow-hidden z-0">
+    <div class="absolute top-1/4 left-1/4 w-64 h-64 rounded-full bg-gold-400 opacity-10 blur-3xl animate-float-slow"></div>
+    <div class="absolute bottom-1/3 right-1/4 w-64 h-64 rounded-full bg-gold-300 opacity-10 blur-3xl animate-float-medium"></div>
+    <div class="absolute top-1/3 right-1/3 w-48 h-48 rounded-full bg-gold-500 opacity-10 blur-2xl animate-float-fast"></div>
   </div>
 
-  <!-- Main Content -->
-  <div class="signup-content">
-    <div class="illustration">
-      <img src="assets/img/Digiillu.png" alt="Illustration" />
+  <!-- Floating Financial Icons (Ambient) -->
+  <div class="absolute top-20 left-10 opacity-20 animate-float-credit-card-1">
+    <i class="fas fa-piggy-bank text-6xl text-gold-300 rotate-12"></i>
+  </div>
+  <div class="absolute bottom-20 right-10 opacity-20 animate-float-credit-card-2">
+    <i class="fas fa-chart-line text-5xl text-gold-400 -rotate-12"></i>
+  </div>
+
+  <!-- Main Card -->
+  <div class="w-full max-w-2xl bg-white bg-opacity-90 backdrop-blur-sm rounded-2xl shadow-xl overflow-hidden border border-white border-opacity-20 transition-all duration-300 hover:shadow-2xl z-10">
+    <!-- Header with Animation -->
+    <div class="bg-gradient-to-r from-navy-800 to-navy-700 p-6 text-white text-center relative">
+      <div class="absolute -top-4 -right-4 w-16 h-16 rounded-full bg-gold-400 flex items-center justify-center shadow-lg">
+        <i class="fas fa-user-plus text-xl text-navy-800"></i>
+      </div>
+      <h1 class="text-2xl font-bold flex items-center justify-center">
+        <i class="fas fa-user-circle mr-3 text-gold-300"></i>
+        Create Your Account
+      </h1>
+      <p class="text-beige-200 mt-2">Join DigiBank in just a few steps</p>
     </div>
-    <div class="signup-form-container">
-      <!-- Signup Form -->
-      <form (ngSubmit)="signup()" class="signup-form">
-        <div class="form-row">
-          <div class="form-group">
-            <input type="text" id="firstName" [(ngModel)]="firstName" name="firstName" placeholder="First Name" required />
-          </div>
-          <div class="form-group">
-            <input type="text" id="lastName" [(ngModel)]="lastName" name="lastName" placeholder="Last Name" required />
+
+    <!-- Loading Indicator -->
+    <div *ngIf="isLoading" class="p-6">
+      <div class="flex items-center justify-center space-x-2">
+        <div class="w-4 h-4 rounded-full bg-gold-400 animate-pulse"></div>
+        <div class="w-4 h-4 rounded-full bg-gold-400 animate-pulse delay-100"></div>
+        <div class="w-4 h-4 rounded-full bg-gold-400 animate-pulse delay-200"></div>
+      </div>
+      <p class="text-center text-navy-800 mt-4">Creating your account...</p>
+    </div>
+
+    <!-- Error Message -->
+    <div *ngIf="errorMessage" class="bg-red-50 border-l-4 border-red-400 p-4 mx-6 mt-6 rounded-lg">
+      <div class="flex">
+        <div class="flex-shrink-0">
+          <i class="fas fa-exclamation-circle text-red-400"></i>
+        </div>
+        <div class="ml-3">
+          <p class="text-sm text-red-700">{{ errorMessage }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Signup Form -->
+    <form *ngIf="!isLoading" (ngSubmit)="signup()" class="p-6 space-y-4">
+      <!-- Name Fields -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-navy-800">First Name</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <i class="fas fa-user text-slate-400"></i>
+            </div>
+            <input
+            type="text"
+            [(ngModel)]="firstName"
+            (blur)="validateFirstName()"
+            (input)="firstNameValid = null"
+            name="firstName"
+            placeholder="First name"
+            required
+            [class]="'w-full pl-10 pr-3 py-3 rounded-lg border focus:ring-2 focus:ring-gold-100 transition-all ' + getFieldClass(firstNameValid)"
+          />
+          <p *ngIf="firstNameValid === false" class="text-red-500 text-xs mt-1">
+            Please enter your first name
+          </p>
           </div>
         </div>
-      
-        <div class="form-group">
-          <label for="birthday">Birthday</label>
-          <div class="birthday-fields">
-            <select id="month" [(ngModel)]="birthday.month" name="month" required>
+
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-navy-800">Last Name</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <i class="fas fa-user text-slate-400"></i>
+            </div>
+            <input
+            type="text"
+            [(ngModel)]="lastName"
+            (blur)="validateLastName()"
+            (input)="lastNameValid = null"
+            name="lastName"
+            placeholder="Last name"
+            required
+            [class]="'w-full pl-10 pr-3 py-3 rounded-lg border focus:ring-2 focus:ring-gold-100 transition-all ' + getFieldClass(lastNameValid)"
+          />
+          <p *ngIf="lastNameValid === false" class="text-red-500 text-xs mt-1">
+            Please enter your last name
+          </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Birthday Fields -->
+      <div class="space-y-2">
+        <label class="block text-sm font-medium text-navy-800">Date of Birth</label>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <i class="fas fa-calendar text-slate-400 text-sm"></i>
+            </div>
+            <select
+              [(ngModel)]="birthday.month"
+              (change)="validateAge()"
+              name="month"
+              required
+              [class]="'w-full pl-10 pr-3 py-3 rounded-lg border focus:ring-2 focus:ring-gold-100 transition-all appearance-none ' + (ageValid === false ? 'border-red-400 bg-red-50' : '')"
+            >
               <option value="">Month</option>
               <option *ngFor="let month of months" [value]="month">{{ month }}</option>
             </select>
-            <select id="day" [(ngModel)]="birthday.day" name="day" required>
+          </div>
+
+          <div class="relative">
+            <select
+              [(ngModel)]="birthday.day"
+              (change)="validateAge()"
+              name="day"
+              required
+              [class]="'w-full px-3 py-3 rounded-lg border focus:ring-2 focus:ring-gold-100 transition-all appearance-none ' + (ageValid === false ? 'border-red-400 bg-red-50' : '')"
+            >
               <option value="">Day</option>
               <option *ngFor="let day of days" [value]="day">{{ day }}</option>
             </select>
-            <select id="year" [(ngModel)]="birthday.year" name="year" required>
+          </div>
+
+          <div class="relative">
+            <select
+              [(ngModel)]="birthday.year"
+              (change)="validateAge()"
+              name="year"
+              required
+              [class]="'w-full px-3 py-3 rounded-lg border focus:ring-2 focus:ring-gold-100 transition-all appearance-none ' + (ageValid === false ? 'border-red-400 bg-red-50' : '')"
+            >
               <option value="">Year</option>
               <option *ngFor="let year of years" [value]="year">{{ year }}</option>
             </select>
           </div>
         </div>
-      
-        <div class="form-group">
-          <label for="gender">Gender</label>
-          <div class="gender-fields">
-            <label>
-              <input type="radio" name="gender" [(ngModel)]="gender" value="female" required /> Female
-            </label>
-            <label>
-              <input type="radio" name="gender" [(ngModel)]="gender" value="male" required /> Male
-            </label>
-          </div>
+        <p *ngIf="ageValid === false" class="text-red-500 text-xs mt-1">
+          You must be at least 18 years old to register
+        </p>
+      </div>
+
+      <!-- Gender -->
+      <div class="space-y-2">
+        <label class="block text-sm font-medium text-navy-800">Gender</label>
+        <div class="flex space-x-4">
+          <label class="inline-flex items-center">
+            <input
+              type="radio"
+              name="gender"
+              [(ngModel)]="gender"
+              value="female"
+              required
+              class="h-4 w-4 text-gold-500 focus:ring-gold-400 border-beige-300"
+              checked
+            />
+            <span class="ml-2 text-slate-700">Female</span>
+          </label>
+          <label class="inline-flex items-center">
+            <input
+              type="radio"
+              name="gender"
+              [(ngModel)]="gender"
+              value="male"
+              required
+              class="h-4 w-4 text-gold-500 focus:ring-gold-400 border-beige-300"
+            />
+            <span class="ml-2 text-slate-700">Male</span>
+          </label>
         </div>
-      
-        <div class="form-group">
-          <input type="text" id="email" [(ngModel)]="email" name="email" placeholder="Mobile number or E-mail" required />
+      </div>
+
+      <!-- Email Field -->
+      <div class="space-y-2">
+        <label class="block text-sm font-medium text-navy-800">Email</label>
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <i class="fas fa-envelope text-slate-400"></i>
+          </div>
+          <input
+            type="email"
+            [(ngModel)]="email"
+            (blur)="validateEmail()"
+            (input)="emailValid = null"
+            name="email"
+            placeholder="Enter your email"
+            required
+            [class]="'w-full pl-10 pr-3 py-3 rounded-lg border focus:ring-2 focus:ring-gold-100 transition-all ' + getFieldClass(emailValid)"
+          />
         </div>
-      
-        <div class="form-row">
-          <div class="form-group">
-            <input type="password" id="password" [(ngModel)]="password" name="password" placeholder="Password" required />
+        <p *ngIf="emailValid === false" class="text-red-500 text-xs mt-1">
+          Please enter a valid email address
+        </p>
+      </div>
+
+      <!-- Password Fields -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-navy-800">Password</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <i class="fas fa-lock text-slate-400"></i>
+            </div>
+            <input
+            type="password"
+            [(ngModel)]="password"
+            (blur)="validatePassword(); validateConfirmPassword()"
+            (input)="passwordValid = null; confirmPasswordValid = null"
+            name="password"
+            placeholder="Create password"
+            required
+            [class]="'w-full pl-10 pr-3 py-3 rounded-lg border focus:ring-2 focus:ring-gold-100 transition-all ' + getFieldClass(passwordValid)"
+          />
+          <p *ngIf="passwordValid === false" class="text-red-500 text-xs mt-1">
+            Must be at least 8 characters with 1 number
+          </p>
           </div>
-          <div class="form-group">
-            <input type="password" id="confirmPassword" [(ngModel)]="confirmPassword" name="confirmPassword" placeholder="Confirm Password" required />
-          </div>
+          <p class="text-xs text-slate-500 mt-1">At least 8 characters with 1 number</p>
         </div>
 
-        <!-- Terms and Conditions -->
-        <div class="terms">
-          <p>By clicking Sign Up, you agree to our <a href="#">Terms</a>, <a href="#">Privacy Policy</a>, and <a href="#">Cookies Policy</a>.</p>
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-navy-800">Confirm Password</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <i class="fas fa-lock text-slate-400"></i>
+            </div>
+            <input
+            type="password"
+            [(ngModel)]="confirmPassword"
+            (blur)="validateConfirmPassword()"
+            (input)="confirmPasswordValid = null"
+            name="confirmPassword"
+            placeholder="Confirm password"
+            required
+            [class]="'w-full pl-10 pr-3 py-3 rounded-lg border focus:ring-2 focus:ring-gold-100 transition-all ' + getFieldClass(confirmPasswordValid)"
+          />
+          <p *ngIf="confirmPasswordValid === false" class="text-red-500 text-xs mt-1">
+            Passwords do not match
+          </p>
+          </div>
         </div>
+      </div>
 
-        <!-- Sign Up Button -->
-        <button type="submit" class="btn-signup">SIGN UP</button>
-      </form>
+      <!-- Terms and Conditions -->
+      <div class="pt-2">
+        <label class="inline-flex items-center">
+          <input
+            type="checkbox"
+            [(ngModel)]="acceptTerms"
+            name="acceptTerms"
+            required
+            class="h-4 w-4 text-gold-500 focus:ring-gold-400 border-beige-300 rounded"
+          />
+          <span class="ml-2 text-sm text-slate-600">
+            I agree to the <a href="#" class="text-gold-500 hover:text-gold-600">Terms</a>, 
+            <a href="#" class="text-gold-500 hover:text-gold-600">Privacy Policy</a>, and 
+            <a href="#" class="text-gold-500 hover:text-gold-600">Cookies Policy</a>
+          </span>
+        </label>
+      </div>
 
-      <!-- Already Have an Account -->
-      <div class="already-have-account">
-        <p>Already have an account? <a routerLink="/login">Log In</a></p>
+      <!-- Submit Button -->
+      <div class="pt-4">
+        <button
+          type="submit"
+          class="w-full py-3 px-4 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-navy-800 font-semibold hover:from-gold-500 hover:to-gold-600 transition-all transform hover:scale-[1.02] shadow-md hover:shadow-lg"
+          [disabled]="isLoading"
+        >
+          <span>Create Account</span>
+          <i class="fas fa-user-plus ml-2"></i>
+        </button>
+      </div>
+    </form>
+
+    <!-- Login Link -->
+    <div class="px-6 pb-6 text-center">
+      <p class="text-sm text-slate-600">
+        Already have an account? 
+        <a routerLink="/login" class="text-gold-500 font-medium hover:text-gold-600">Log in</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- Security Badges -->
+  <div class="mt-8 text-center z-10">
+    <div class="flex items-center justify-center space-x-4">
+      <div class="flex items-center text-sm text-beige-200">
+        <i class="fas fa-shield-alt text-gold-400 mr-2"></i>
+        <span>256-bit Encryption</span>
+      </div>
+      <div class="flex items-center text-sm text-beige-200">
+        <i class="fas fa-lock text-gold-400 mr-2"></i>
+        <span>Secure Registration</span>
       </div>
     </div>
   </div>

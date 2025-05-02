@@ -1,57 +1,145 @@
-<div class="login-container">
-    <!-- Tagline at the top of the page -->
-    <div class="tagline-container">
-      <div class="tagline">
-        <span class="smart">Smart</span>
-        <span class="secure">Secure</span>
-        <span class="seamless">Seamless</span>
-        <span class="simple">Simple</span>
+<div class="login-container min-h-screen bg-gradient-to-b from-navy-900 to-navy-800 flex flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+  <!-- Animated Background Elements -->
+  <div class="absolute inset-0 overflow-hidden z-0">
+    <div class="absolute top-1/4 left-1/4 w-64 h-64 rounded-full bg-gold-400 opacity-10 blur-3xl animate-float-slow"></div>
+    <div class="absolute bottom-1/3 right-1/4 w-64 h-64 rounded-full bg-gold-300 opacity-10 blur-3xl animate-float-medium"></div>
+    <div class="absolute top-1/3 right-1/3 w-48 h-48 rounded-full bg-gold-500 opacity-10 blur-2xl animate-float-fast"></div>
+  </div>
+
+  <!-- Floating Credit Cards (Ambient) -->
+  <div class="absolute top-20 left-10 opacity-20 animate-float-credit-card-1">
+    <i class="fas fa-credit-card text-6xl text-gold-300 rotate-12"></i>
+  </div>
+  <div class="absolute bottom-20 right-10 opacity-20 animate-float-credit-card-2">
+    <i class="fas fa-credit-card text-5xl text-gold-400 -rotate-12"></i>
+  </div>
+
+  <!-- Main Card -->
+  <div class="w-full max-w-md bg-white bg-opacity-90 backdrop-blur-sm rounded-2xl shadow-xl overflow-hidden border border-white border-opacity-20 transition-all duration-300 hover:shadow-2xl z-10">
+    <!-- Header with Animation -->
+    <div class="bg-gradient-to-r from-navy-800 to-navy-700 p-6 text-white text-center relative">
+      <div class="absolute -top-4 -right-4 w-16 h-16 rounded-full bg-gold-400 flex items-center justify-center shadow-lg">
+        <i class="fas fa-key text-xl text-navy-800"></i>
       </div>
-      <p class="welcome-text">Good to See You Again!</p>
-      <p class="subtext">Access your account securely in just a few clicks.</p>
+      <h1 class="text-2xl font-bold flex items-center justify-center">
+        <i class="fas fa-lock-open mr-3 text-gold-300"></i>
+        Welcome Back
+      </h1>
+      <p class="text-beige-200 mt-2">Sign in to access your account</p>
     </div>
-  
-    <!-- Main Content -->
-    <div class="login-content">
-      <div class="illustration">
-        <img src="assets/img/Privacy.png" alt="Illustration" />
-      </div>
-      <div class="login-form-container">
-        <!-- Login Form -->
-        <form (ngSubmit)="login()" class="login-form">
-          <div class="form-group">
-            <input
-              type="text"
-              id="email"
-              [(ngModel)]="email"
-              name="email"
-              placeholder="Mobile number or E-mail"
-              required
-            />
-          </div>
-          <div class="form-group">
-            <input
-              type="password"
-              id="password"
-              [(ngModel)]="password"
-              name="password"
-              placeholder="Password"
-              required
-            />
-          </div>
-          <button type="submit" class="btn-login">LOG IN</button>
-        </form>
-  
-        <!-- Forgot Password and Sign Up -->
-        <div class="forgot-password">
-          <a routerLink="/forgot-password">Forgot Password?</a>
+
+      <!-- Reset Success Notification -->
+    <div *ngIf="resetSuccess" class="px-6 pt-4">
+      <div class="bg-green-50 border-l-4 border-green-400 text-green-700 p-4 rounded-md flex items-start space-x-3">
+        <i class="fas fa-check-circle mt-1 text-green-500"></i>
+        <div class="flex-1">
+          <p class="font-semibold">Password Reset Successful</p>
+          <p class="text-sm">You can now log in with your new password.</p>
         </div>
-        <div class="Sign-Up">
-            <p>Don't have an account? <a routerLink="/signup">Sign Up</a></p>
-          </div>
+        <button (click)="resetSuccess = false" class="text-green-500 hover:text-green-700">
+          <i class="fas fa-times"></i>
+        </button>
       </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div *ngIf="isLoading" class="p-6">
+      <div class="flex items-center justify-center space-x-2">
+        <div class="w-4 h-4 rounded-full bg-gold-400 animate-pulse"></div>
+        <div class="w-4 h-4 rounded-full bg-gold-400 animate-pulse delay-100"></div>
+        <div class="w-4 h-4 rounded-full bg-gold-400 animate-pulse delay-200"></div>
+      </div>
+      <p class="text-center text-navy-800 mt-4">Authenticating...</p>
+    </div>
+
+    <!-- Error Message -->
+    <div *ngIf="errorMessage" class="bg-red-50 border-l-4 border-red-400 p-4 mx-6 mt-6 rounded-lg">
+      <div class="flex">
+        <div class="flex-shrink-0">
+          <i class="fas fa-exclamation-circle text-red-400"></i>
+        </div>
+        <div class="ml-3">
+          <p class="text-sm text-red-700">{{ errorMessage }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Login Form -->
+    <form *ngIf="!isLoading" (ngSubmit)="login()" class="p-6 space-y-6">
+      <!-- Email Input -->
+      <div class="space-y-2">
+        <label class="block text-sm font-medium text-navy-800">Email</label>
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <i class="fas fa-user text-slate-400"></i>
+          </div>
+          <input
+            type="text"
+            [(ngModel)]="email"
+            name="email"
+            placeholder="Enter your email"
+            required
+            class="w-full pl-10 pr-3 py-3 rounded-lg border border-beige-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-100 transition-all"
+          />
+        </div>
+      </div>
+
+      <!-- Password Input -->
+      <div class="space-y-2">
+        <div class="flex justify-between items-center">
+          <label class="block text-sm font-medium text-navy-800">Password</label>
+          <a routerLink="/forgot-password" class="text-sm text-gold-500 hover:text-gold-600">Forgot password?</a>
+        </div>
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <i class="fas fa-lock text-slate-400"></i>
+          </div>
+          <input
+            type="password"
+            [(ngModel)]="password"
+            name="password"
+            placeholder="Enter your password"
+            required
+            class="w-full pl-10 pr-3 py-3 rounded-lg border border-beige-300 focus:border-gold-400 focus:ring-2 focus:ring-gold-100 transition-all"
+          />
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <div>
+        <button
+          type="submit"
+          class="w-full py-3 px-4 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-navy-800 font-semibold hover:from-gold-500 hover:to-gold-600 transition-all transform hover:scale-[1.02] shadow-md hover:shadow-lg"
+          [disabled]="isLoading"
+        >
+          <span>Sign In</span>
+          <i class="fas fa-arrow-right ml-2"></i>
+        </button>
+      </div>
+    </form>
+
+    <!-- Sign Up Link -->
+    <div class="px-6 pb-6 text-center">
+      <p class="text-sm text-slate-600">
+        Don't have an account? 
+        <a routerLink="/signup" class="text-gold-500 font-medium hover:text-gold-600">Sign up</a>
+      </p>
     </div>
   </div>
 
+  <!-- Security Badges -->
+    <div class="mt-8 text-center z-10">
+      <div class="flex items-center justify-center space-x-4">
+        <div class="flex items-center text-sm text-beige-200">
+          <i class="fas fa-shield-alt text-gold-400 mr-2"></i>
+          <span>256-bit Encryption</span>
+        </div>
+        <div class="flex items-center text-sm text-beige-200">
+          <i class="fas fa-lock text-gold-400 mr-2"></i>
+          <span>Secure Login</span>
+        </div>
+      </div>
+    </div>
+  </div>
   
   

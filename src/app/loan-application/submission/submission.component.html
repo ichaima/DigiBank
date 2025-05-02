@@ -27,18 +27,58 @@
       <p><strong>Reference Number:</strong> {{ submissionData.referenceNumber }}</p>
       <p><strong>Submission Date:</strong> {{ formattedDate }}</p>
       <p>
+        <strong>Bank:</strong> 
+        {{ submissionData.loanDetails.bankName || 'DigiBank' }}
+      </p>
+      <p>
         <strong>Loan Amount:</strong> 
         <span *ngIf="submissionData.loanDetails.amount > 0; else noAmount">
-          {{ submissionData.loanDetails.amount | currency:'$':'symbol':'1.3-3' }}
+          {{ submissionData.loanDetails.amount | currency:'$':'symbol':'1.2-2' }}
         </span>
         <ng-template #noAmount>Processing...</ng-template>
       </p>
-      <p><strong>Term:</strong> 
+      <p>
+        <strong>Interest Rate:</strong> 
+        {{ submissionData.loanDetails.interestRate > 0 ? 
+           (submissionData.loanDetails.interestRate + '%') : 
+           'Processing...' }}
+      </p>
+      <p>
+        <strong>Term:</strong> 
         {{ submissionData.loanDetails.term > 0 ? 
            (submissionData.loanDetails.term + ' months') : 
            'Processing...' }}
       </p>
+      <p>
+        <strong>Monthly Payment:</strong> 
+        <span *ngIf="submissionData.loanDetails.monthlyPayment > 0; else noPayment">
+          {{ submissionData.loanDetails.monthlyPayment | currency:'$':'symbol':'1.2-2' }}
+        </span>
+        <ng-template #noPayment>Processing...</ng-template>
+      </p>
       <p><strong>Estimated Processing Time:</strong> 48-72 hours</p>
+    </div>
+
+    <!-- Applicant Information (New Section) -->
+    <div class="applicant-info" *ngIf="submissionData.applicantInfo.name !== 'Valued Customer'">
+      <h2>Applicant Information:</h2>
+      <p><strong>Name:</strong> {{ submissionData.applicantInfo.name }}</p>
+      <p *ngIf="submissionData.applicantInfo.dob">
+        <strong>Date of Birth:</strong> {{ formattedDob }}
+      </p>
+      <p *ngIf="submissionData.applicantInfo.nationalId">
+        <strong>National ID:</strong> {{ submissionData.applicantInfo.nationalId }}
+      </p>
+      <p *ngIf="submissionData.applicantInfo.address">
+        <strong>Address:</strong> {{ submissionData.applicantInfo.address }}
+      </p>
+      <p *ngIf="submissionData.applicantInfo.employment.jobTitle">
+        <strong>Occupation:</strong> 
+        {{ submissionData.applicantInfo.employment.jobTitle }}
+        <span *ngIf="submissionData.applicantInfo.employment.company">
+          at {{ submissionData.applicantInfo.employment.company }}
+        </span>
+      </p>
     </div>
 
     <!-- Next Steps -->
@@ -66,7 +106,7 @@
         <img src="assets/img/dashboard-icon.png" alt="Dashboard" class="button-icon">
         Go to Dashboard
       </button>
-      <button class="btn-download" >
+      <button class="btn-download">
         <img src="assets/img/download-icon.png" alt="Download" class="button-icon">
         Download Summary
       </button>

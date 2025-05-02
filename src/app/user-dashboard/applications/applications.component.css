@@ -1,174 +1,158 @@
-/* General Styles */
-.loan-applications-container {
-  padding: 2rem;
-  background-color: #f8f9fa;
-  font-family: 'Arial', sans-serif;
-  max-width: 1200px;
-  margin: auto;
-  box-sizing: border-box;
+.error-snackbar {
+  background-color: #f87171;
+  color: white;
 }
 
-/* Header */
-.header {
-  text-align: center;
-  margin-bottom: 2rem;
+.success-snackbar {
+  background-color: #4ade80;
+  color: white;
 }
 
-.header h1 {
-  font-size: 2.5rem;
-  background: linear-gradient(90deg, #102C57 0%, #5C65D6 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  margin-bottom: 0.5rem;
-  font-family: 'ADLaM Display', sans-serif;
+.rotate-180 {
+  transform: rotate(180deg);
+  transition: transform 0.2s ease;
 }
 
-.header p {
-  font-size: 1.1rem;
-  color: #666;
-  font-family: 'League Spartan', sans-serif;
+
+.error-snackbar {
+  background-color: #f87171;
+  color: white;
 }
 
-/* Filter Options */
-.filter-options {
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-  margin-bottom: 2rem;
-  flex-wrap: wrap; /* Allow buttons to wrap on smaller screens */
+.success-snackbar {
+  background-color: #4ade80;
+  color: white;
 }
 
-.filter-btn {
-  padding: 0.75rem 1.5rem;
-  background-color: #fff;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  font-size: 1rem;
-  color: #102C57;
-  cursor: pointer;
+.warning-snackbar {
+  background-color: #fbbf24;
+  color: white;
+}
+
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.animate-bounce {
+  animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* Add smooth transitions for all elements */
+* {
   transition: all 0.3s ease;
-  font-family: 'League Spartan', sans-serif;
 }
 
-.filter-btn:hover {
-  background-color: #e9ecef;
+/* Custom animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.filter-btn.active {
-  background-color: #102C57;
-  color: #fff;
-  border-color: #102C57;
+.fadeIn {
+  animation: fadeIn 0.5s ease-out;
+}
+.error-snackbar {
+  background-color: #f87171;
+  color: white;
 }
 
-/* Application Cards */
-.application-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 1.5rem;
+.success-snackbar {
+  background-color: #4ade80;
+  color: white;
 }
 
-.application-card {
-  background-color: #fff;
-  padding: 1.5rem;
+.warning-snackbar {
+  background-color: #fbbf24;
+  color: white;
+}
+
+/* Animations */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-bounce {
+  animation: bounce 2s infinite;
+}
+
+.fadeIn {
+  animation: fadeIn 0.5s ease-out;
+}
+
+/* Smooth transitions */
+* {
+  transition: all 0.3s ease;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
   border-radius: 10px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
 }
 
-.application-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+::-webkit-scrollbar-thumb {
+  background: #cbd5e0;
+  border-radius: 10px;
 }
 
-.application-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-}
-
-.application-header h3 {
-  font-size: 1.2rem;
-  color: #102C57;
-  font-weight: 600;
-  font-family: 'League Spartan', sans-serif;
-}
-
-.application-header .status {
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  font-size: 0.9rem;
-  font-weight: bold;
-  text-transform: uppercase;
-  font-family: 'League Spartan', sans-serif;
-}
-
-.application-header .status.pending {
-  background-color: rgba(240, 179, 33, 0.1);
-  color: #92400E;
-}
-
-.application-header .status.approved {
-  background-color: rgba(6, 95, 70, 0.1);
-  color: #065F46;
-}
-
-.application-header .status.rejected {
-  background-color: rgba(220, 38, 38, 0.1);
-  color: #DC2626;
-}
-
-.application-details {
-  margin-bottom: 1.5rem;
-  font-size: 1rem;
-  color: #333;
-  font-family: 'League Spartan', sans-serif;
-}
-
-.application-details p {
-  margin: 0.5rem 0;
-}
-
-.application-actions {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap; /* Allow buttons to wrap on smaller screens */
-}
-
-.btn-view,
-.btn-sign,
-.btn-explanation {
-  padding: 0.75rem 1.5rem;
-  border: none;
-  border-radius: 8px;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-family: 'League Spartan', sans-serif;
-  flex: 1 1 auto; /* Allow buttons to grow and shrink */
-}
-
-.btn-view {
-  background-color: #102C57;
-  color: #fff;
-}
-
-.btn-view:hover {
-  background-color: #0a1f3d;
-  transform: translateY(-2px);
-}
-
-.btn-sign {
-  background-color: #000;
-  color: #fff;
-}
-
-.btn-sign:hover {
-  background-color: #333;
-  transform: translateY(-2px);
-}
-
-.btn-explanation {
-  background-color: #DC2626;
-  color: #fff;
+::-webkit-scrollbar-thumb:hover {
+  background: #a0aec0;
 }

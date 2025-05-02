@@ -1,14 +1,25 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { LoanApplicationService } from '../../services/loan-application.service';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { LoanApplicationService } from '../../services/loan-application.service';
 import { createWorker, PSM } from 'tesseract.js';
+
+interface OcrProcessingState {
+  filling: boolean;
+  filled: boolean;
+}
+
+type OcrField = 'primaryBank' | 'bankAccount' | 'monthlyIncome' | 'monthlyExpenses';
+
+type OcrProcessingStates = {
+  [key in OcrField]: OcrProcessingState;
+};
 
 @Component({
   selector: 'app-financial-info',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterModule],
   templateUrl: './financial-info.component.html',
   styleUrls: ['./financial-info.component.css'],
 })
@@ -23,6 +34,12 @@ export class FinancialInfoComponent implements OnInit {
   ocrConfidence: number | null = null;
   ocrError: string | null = null;
   bankStatementFile: File | null = null;
+  ocrProcessingStates: OcrProcessingStates = {
+    primaryBank: { filling: false, filled: false },
+    bankAccount: { filling: false, filled: false },
+    monthlyIncome: { filling: false, filled: false },
+    monthlyExpenses: { filling: false, filled: false }
+  };
 
   constructor(
     private fb: FormBuilder,
@@ -33,9 +50,9 @@ export class FinancialInfoComponent implements OnInit {
     this.financialInfoForm = this.fb.group({
       primaryBank: ['', Validators.required],
       bankAccount: ['', Validators.required],
-      monthlyExpenses: [null, Validators.required],
+      monthlyExpenses: [null, [Validators.required, Validators.min(0)]],
       existingLoans: ['', Validators.required],
-      monthlyIncome: [null, Validators.required],
+      monthlyIncome: [null, [Validators.required, Validators.min(0)]],
       bankStatementUrl: ['', Validators.required],
       bankStatementMetadata: [null],
     });
@@ -99,6 +116,11 @@ export class FinancialInfoComponent implements OnInit {
     this.bankStatementFile = file;
 
     try {
+      // Reset OCR states
+      Object.keys(this.ocrProcessingStates).forEach(key => {
+        this.ocrProcessingStates[key as OcrField] = { filling: false, filled: false };
+      });
+
       const uploadResponse = await this.loanAppService
         .uploadDocument(file, 'bankStatement')
         .toPromise();
@@ -133,17 +155,115 @@ export class FinancialInfoComponent implements OnInit {
       console.log('RAW BANK STATEMENT TEXT:', text);
       const extractedData = this.parseBankStatement(text);
 
-      this.financialInfoForm.patchValue({
-        primaryBank: extractedData.bankName || this.financialInfoForm.get('primaryBank')?.value,
-        bankAccount: extractedData.accountNumber || this.financialInfoForm.get('bankAccount')?.value,
-        monthlyIncome: extractedData.totalDeposits || this.financialInfoForm.get('monthlyIncome')?.value,
-        monthlyExpenses: extractedData.totalWithdrawals || this.financialInfoForm.get('monthlyExpenses')?.value,
-      });
+      // Map extracted data to form field names
+      const mappedData = {
+        primaryBank: extractedData.bankName,
+        bankAccount: extractedData.accountNumber,
+        monthlyIncome: extractedData.totalDeposits,
+        monthlyExpenses: extractedData.totalWithdrawals
+      };
+
+      console.log('Mapped data for form fields:', mappedData);
+      
+      // Animate field filling with correctly mapped data
+      await this.animateFieldFilling(mappedData);
+
     } catch (err) {
       console.error('OCR Error:', err);
       this.ocrError = '❌ OCR failed. Please enter manually.';
     } finally {
       this.isProcessing = false;
+    }
+  }
+
+  private async animateFieldFilling(extractedData: any) {
+    const fields: OcrField[] = ['primaryBank', 'bankAccount', 'monthlyIncome', 'monthlyExpenses'];
+    const delay = 500; // milliseconds between fields
+    
+    for (const field of fields) {
+      if (extractedData[field]) {
+        // Start filling animation
+        this.ocrProcessingStates[field].filling = true;
+        
+        // Wait for animation to be visible
+        await new Promise(resolve => setTimeout(resolve, 300));
+        
+        // Update the field value
+        this.financialInfoForm.get(field)?.setValue(extractedData[field]);
+        
+        // Mark as filled and stop filling animation
+        this.ocrProcessingStates[field].filled = true;
+        this.ocrProcessingStates[field].filling = false;
+        
+        // Pause before next field
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+  }
+
+  isFieldProcessing(field: OcrField): boolean {
+    return this.ocrProcessingStates[field]?.filling || false;
+  }
+
+  isFieldFilled(field: OcrField): boolean {
+    return this.ocrProcessingStates[field]?.filled || false;
+  }
+
+  onDragOver(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'copy';
+    }
+  }
+
+  onDragLeave(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  onDrop(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    
+    if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
+      const file = event.dataTransfer.files[0];
+      const fileInput = {
+        target: {
+          files: [file]
+        }
+      } as unknown as Event;
+      this.onFileSelected(fileInput);
+    }
+  }
+
+  clearFile() {
+    this.selectedFileName = '';
+    this.ocrError = null;
+    this.ocrConfidence = null;
+    this.isProcessing = false;
+    this.bankStatementFile = null;
+    this.uploadSuccess = false;
+    
+    // Reset OCR processing states
+    Object.keys(this.ocrProcessingStates).forEach(key => {
+      this.ocrProcessingStates[key as OcrField] = { filling: false, filled: false };
+    });
+
+    // Clear the form fields that might have been auto-filled
+    this.financialInfoForm.patchValue({
+      primaryBank: '',
+      bankAccount: '',
+      monthlyIncome: null,
+      monthlyExpenses: null,
+      bankStatementUrl: '',
+      bankStatementMetadata: null
+    });
+
+    // Reset the file input element
+    const fileInput = document.getElementById('bankStatementUpload') as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = '';
     }
   }
 
@@ -215,7 +335,7 @@ export class FinancialInfoComponent implements OnInit {
     const transactionRegex = /(\d{2}-\d{2}-\d{4}).*?\$([\d,]+\.\d{2})/gs;
 
     let depositAmounts: number[] = [];
-    let withdrawalAmounts: number[] = [];  // <-- corrected this line
+    let withdrawalAmounts: number[] = [];
     let m: RegExpExecArray | null;
     
     while ((m = transactionRegex.exec(processedText)) !== null) {
@@ -234,7 +354,6 @@ export class FinancialInfoComponent implements OnInit {
       }
     }
     
-
     console.log('Extracted deposit amounts:', depositAmounts);
     console.log('Extracted withdrawal amounts:', withdrawalAmounts);
 

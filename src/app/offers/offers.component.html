@@ -1,55 +1,215 @@
-<!-- HEADER -->
-<app-header></app-header>
-
 <!-- MAIN CONTENT -->
-<div class="offers">
-  <div class="container">
+<div class="offers bg-gradient-to-b from-beige-50 to-beige-100 min-h-screen py-12 md:py-20">
+  <div class="container mx-auto px-4 sm:px-6">
+    <!-- Header with Back Button -->
+    <div class="flex items-center mb-8">
+      <button routerLink="/loan-simulation" class="flex items-center text-gold-500 hover:text-gold-600 transition-colors">
+        <i class="fas fa-chevron-left mr-2"></i>
+        <span>Back to Simulation</span>
+      </button>
+    </div>
+
     <!-- Title and Subtitle -->
-    <div class="title">
-      <h1>Customize Your Loan Request</h1>
-      <p>Adjust your loan details and explore your estimated repayment plan before applying.</p>
+    <div class="text-center mb-10 md:mb-16">
+      <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold text-navy-800 mb-4" style="font-family: 'Playfair Display', serif;">
+        Your Personalized <span class="text-gold-400">Loan Offer</span>
+      </h1>
+      <p class="text-lg text-slate-600 max-w-2xl mx-auto">
+        Review your customized loan options and select the best fit for your needs
+      </p>
     </div>
 
     <!-- Progress Indicator -->
-    <div class="progress-indicator">
-      <div class="step completed">
-        <div class="circle">1</div>
-        <span>Simulation</span>
+    <div class="progress-indicator flex justify-center mb-12">
+      <div class="step completed relative flex-1">
+        <div class="flex flex-col items-center">
+          <div class="circle bg-gradient-to-r from-gold-400 to-gold-300 text-navy-800 flex items-center justify-center">
+            <i class="fas fa-check"></i>
+          </div>
+          <span class="text-sm md:text-base font-medium text-navy-800 mt-2">Simulation</span>
+        </div>
       </div>
-      <div class="step active">
-        <div class="circle">2</div>
-        <span>Offer</span>
+      <div class="connector h-0.5 bg-gold-400 flex-1 mt-6 mx-2"></div>
+      <div class="step active relative flex-1">
+        <div class="flex flex-col items-center">
+          <div class="circle bg-gradient-to-r from-gold-400 to-gold-300 text-navy-800 flex items-center justify-center">
+            <i class="fas fa-file-invoice-dollar"></i>
+          </div>
+          <span class="text-sm md:text-base font-medium text-navy-800 mt-2">Offer</span>
+        </div>
       </div>
-      <div class="step">
-        <div class="circle">3</div>
-        <span>Apply</span>
+      <div class="connector h-0.5 bg-beige-200 flex-1 mt-6 mx-2"></div>
+      <div class="step relative flex-1">
+        <div class="flex flex-col items-center">
+          <div class="circle bg-beige-200 text-navy-800 flex items-center justify-center">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <span class="text-sm md:text-base text-slate-600 mt-2">Apply</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="text-center py-20">
+      <div class="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gold-400 mb-4"></div>
+      <p class="text-navy-800 font-medium">Analyzing your request...</p>
+      <p class="text-slate-600">We're finding the best loan options for you</p>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="error && !isLoading" class="bg-red-50 border-l-4 border-red-400 p-4 mb-8 rounded-lg">
+      <div class="flex">
+        <div class="flex-shrink-0">
+          <i class="fas fa-exclamation-circle text-red-400"></i>
+        </div>
+        <div class="ml-3">
+          <p class="text-sm text-red-700">{{ error }}</p>
+        </div>
       </div>
     </div>
 
     <!-- Loan Offers -->
-    <div class="loan-offers" *ngIf="!isLoading && offer">
-      <div class="offer">
-        <h2>{{ offer.bankName }}</h2>
-        <div class="details">
-          <p><strong>Loan Amount:</strong> {{ offer.loanAmount | number:'1.2-2' }} $</p>
-          <p><strong>Interest Rate:</strong> {{ offer.interestRate }}%</p>
-          <p><strong>Monthly Payment:</strong> {{ offer.monthlyPayment | number:'1.2-2' }} $</p>
-          <p><strong>Total Repayment:</strong> {{ offer.totalRepayment | number:'1.2-2' }} $</p>
+    <div *ngIf="!isLoading && offer" @fadeIn class="max-w-3xl mx-auto">
+      <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-beige-200">
+        <!-- Offer Header -->
+        <div class="bg-gradient-to-r from-navy-800 to-navy-700 p-6 text-white">
+          <div class="flex justify-between items-start">
+            <div>
+              <h2 class="text-2xl font-bold flex items-center">
+                <i class="fas fa-university mr-3 text-gold-300"></i>
+                {{ offer.bankName }} Loan Offer
+              </h2>
+              <p class="text-beige-200 mt-1">Pre-approved based on your simulation</p>
+            </div>
+            <div class="bg-gold-400 text-navy-800 px-3 py-1 rounded-full text-sm font-bold">
+              Recommended
+            </div>
+          </div>
         </div>
-        <button class="btn apply-btn" (click)="applyForLoan()">Apply for this loan</button>
+
+        <!-- Offer Details -->
+        <div class="p-6 md:p-8">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <!-- Left Column -->
+            <div class="space-y-4">
+              <div class="flex items-center">
+                <div class="w-12 h-12 rounded-full bg-gold-100 flex items-center justify-center mr-4">
+                  <i class="fas fa-dollar-sign text-gold-500 text-xl"></i>
+                </div>
+                <div>
+                  <p class="text-slate-600">Loan Amount</p>
+                  <p class="text-xl font-bold text-navy-800">{{ offer.loanAmount | currency:'USD':'symbol':'1.0-0' }}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center">
+                <div class="w-12 h-12 rounded-full bg-gold-100 flex items-center justify-center mr-4">
+                  <i class="fas fa-percent text-gold-500 text-xl"></i>
+                </div>
+                <div>
+                  <p class="text-slate-600">Interest Rate</p>
+                  <p class="text-xl font-bold text-navy-800">{{ offer.interestRate }}%</p>
+                  <p class="text-sm text-slate-500">Fixed for entire term</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="space-y-4">
+              <div class="flex items-center">
+                <div class="w-12 h-12 rounded-full bg-gold-100 flex items-center justify-center mr-4">
+                  <i class="fas fa-calendar-alt text-gold-500 text-xl"></i>
+                </div>
+                <div>
+                  <p class="text-slate-600">Term</p>
+                  <p class="text-xl font-bold text-navy-800">{{ offer.repaymentPeriod }} months</p>
+                </div>
+              </div>
+
+              <div class="flex items-center">
+                <div class="w-12 h-12 rounded-full bg-gold-100 flex items-center justify-center mr-4">
+                  <i class="fas fa-hand-holding-usd text-gold-500 text-xl"></i>
+                </div>
+                <div>
+                  <p class="text-slate-600">Monthly Payment</p>
+                  <p class="text-xl font-bold text-navy-800">{{ offer.monthlyPayment | currency:'USD':'symbol':'1.0-2' }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Total Repayment -->
+          <div class="bg-beige-50 rounded-lg p-4 border border-beige-200">
+            <div class="flex justify-between items-center">
+              <div class="flex items-center">
+                <i class="fas fa-file-invoice-dollar text-gold-500 mr-3"></i>
+                <div>
+                  <p class="font-medium text-navy-800">Total Repayment</p>
+                  <p class="text-sm text-slate-600">Principal + Interest</p>
+                </div>
+              </div>
+              <p class="text-xl font-bold text-navy-800">{{ offer.totalRepayment | currency:'USD':'symbol':'1.0-2' }}</p>
+            </div>
+          </div>
+
+          <!-- Key Features -->
+          <div class="mt-6">
+            <h3 class="text-lg font-semibold text-navy-800 mb-3 flex items-center">
+              <i class="fas fa-star text-gold-400 mr-2"></i>
+              Key Features
+            </h3>
+            <ul class="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <li class="flex items-center">
+                <i class="fas fa-check-circle text-emerald-500 mr-2"></i>
+                <span>No prepayment penalties</span>
+              </li>
+              <li class="flex items-center">
+                <i class="fas fa-check-circle text-emerald-500 mr-2"></i>
+                <span>Fixed interest rate</span>
+              </li>
+              <li class="flex items-center">
+                <i class="fas fa-check-circle text-emerald-500 mr-2"></i>
+                <span>Funds as soon as tomorrow</span>
+              </li>
+              <li class="flex items-center">
+                <i class="fas fa-check-circle text-emerald-500 mr-2"></i>
+                <span>24/7 online account access</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- CTA Section -->
+        <div class="bg-beige-100 px-6 py-4 border-t border-beige-200">
+          <button 
+            (click)="applyForLoan()"
+            class="w-full py-3 px-6 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-navy-800 font-semibold hover:from-gold-500 hover:to-gold-600 transition-all transform hover:scale-[1.02] shadow-md hover:shadow-lg flex items-center justify-center"
+          >
+            <span>Apply Now</span>
+            <i class="fas fa-arrow-right ml-3"></i>
+          </button>
+          <p class="text-center text-sm text-slate-600 mt-3">
+            <i class="fas fa-lock text-gold-400 mr-1"></i>
+            Secure application process
+          </p>
+        </div>
       </div>
     </div>
 
-
-    
-
-    <!-- Navigation Buttons -->
-    <div class="navigation-buttons">
-      <button class="btn previous-btn" routerLink="/loan-simulation">Previous</button>
+    <!-- Alternative Options (if no offer) -->
+    <div *ngIf="!isLoading && !offer && !error" class="max-w-3xl mx-auto bg-white rounded-2xl shadow-xl p-8 border border-beige-200 text-center">
+      <div class="w-20 h-20 mx-auto mb-6 rounded-full bg-red-100 flex items-center justify-center">
+        <i class="fas fa-exclamation-triangle text-red-500 text-3xl"></i>
+      </div>
+      <h3 class="text-xl font-bold text-navy-800 mb-2">No Offers Available</h3>
+      <p class="text-slate-600 mb-6">We couldn't find any loan offers matching your criteria. Please adjust your loan amount or repayment period and try again.</p>
+      <button 
+        routerLink="/loan-simulation"
+        class="px-6 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-300 text-navy-800 font-semibold hover:from-gold-300 hover:to-gold-200 transition-all shadow-md"
+      >
+        <i class="fas fa-undo mr-2"></i>
+        Try Different Parameters
+      </button>
     </div>
   </div>
 </div>
-
-
-<!-- FOOTER -->
-<app-footer></app-footer>

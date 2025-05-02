@@ -1,51 +1,16 @@
-.header {
-    position: fixed;
-    top: 0;
-    left: 0%;
-    width: 96%; /* Reduced width */
-    background-color: rgba(255, 254, 255, 1);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    padding: 15px 30px;
-    border-radius: 5px;
-    display: flex;
-    justify-content: center;
-    z-index: 999;
-  }
-  
-  .header-content {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-  }
-  
-  .logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  
-  .logo img {
-    width: 22px;
-    height: 22px;
-  }
-  
-  .logo span {
-    font-size: 16px;
-    font-weight: bold;
-    color: #4d5b62;
-  }
-  
-  .nav-links {
-    display: flex;
-    gap: 30px;
-  }
-  
-  .nav-links a {
-    color: rgba(0, 0, 0, 0.49);
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 16px;
-  }
-  
+/* Inherit root variables from global styles */
+:root {
+  --navy-100: #E6ECF5;
+  --navy-200: #B0C4DE;
+  --navy-800: #1E3A8A;
+  --beige-100: #FAF0E6;
+  --beige-200: #F5E6D3;
+  --gold-400: #D4A017;
+  --gold-500: #B89714;
+  --slate-600: #64748B;
+}
+
+header {
+  font-family: 'Inter', sans-serif;
+}
   
