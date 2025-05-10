@@ -20,9 +20,7 @@ export class AppComponent {
       if (event instanceof NavigationEnd) {
         // Hide header and footer for specific admin pages
         this.showHeaderFooter = !(
-          event.url.includes('/bankagent-dashboard') ||
-          event.url.includes('/admin-overview') || 
-          event.url.includes('/admin-reports')
+          event.url.includes('/admin-overview') 
         );
       }
     });

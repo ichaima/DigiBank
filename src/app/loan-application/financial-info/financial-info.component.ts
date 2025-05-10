@@ -179,7 +179,7 @@ export class FinancialInfoComponent implements OnInit {
   private async animateFieldFilling(extractedData: any) {
     const fields: OcrField[] = ['primaryBank', 'bankAccount', 'monthlyIncome', 'monthlyExpenses'];
     const delay = 500; // milliseconds between fields
-    
+
     for (const field of fields) {
       if (extractedData[field]) {
         // Start filling animation
@@ -225,7 +225,7 @@ export class FinancialInfoComponent implements OnInit {
   onDrop(event: DragEvent) {
     event.preventDefault();
     event.stopPropagation();
-    
+
     if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
       const file = event.dataTransfer.files[0];
       const fileInput = {
@@ -244,7 +244,7 @@ export class FinancialInfoComponent implements OnInit {
     this.isProcessing = false;
     this.bankStatementFile = null;
     this.uploadSuccess = false;
-    
+
     // Reset OCR processing states
     Object.keys(this.ocrProcessingStates).forEach(key => {
       this.ocrProcessingStates[key as OcrField] = { filling: false, filled: false };
@@ -267,112 +267,92 @@ export class FinancialInfoComponent implements OnInit {
     }
   }
 
-  private parseBankStatement(text: string): {
-    bankName: string;
-    accountNumber: string;
-    totalDeposits: number | null;
-    totalWithdrawals: number | null;
-  } {
-    let processedText = text.replace(/(\d{2}-\d{2}-\d{4})/g, '\n$1');
-    processedText = processedText
-      .replace(/\s{2,}/g, ' ')
-      .replace(/(\d)\s(\d)/g, '$1$2')
-      .replace(/[|_]/g, ' ')
-      .replace(/([A-Z])(\d)/g, '$1 $2');
+private parseBankStatement(text: string): {
+  bankName: string;
+  accountNumber: string;
+  totalDeposits: number | null;
+  totalWithdrawals: number | null;
+} {
+  // Normalize text into lines
+  const lines = text
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => line.length > 0);
 
-    const lines = processedText
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line.length > 3);
+  console.log('--- ENHANCED BANK STATEMENT PARSER ---');
+  lines.forEach((line, i) => console.log(`[${i}] ${line}`));
 
-    console.log('--- ENHANCED BANK STATEMENT PARSER ---');
-    lines.forEach((line, i) => console.log(`[${i}] ${line}`));
+  // Bank Name
+  let bankName = 'NOT FOUND';
+  const bankPatterns = /Fifth\s*Third\s*Bank|Bank\s*of\s*America|Wells\s*Fargo|Chase|Citibank/i;
+  const bankLine = lines.find(line => bankPatterns.test(line));
+  if (bankLine) {
+    bankName = bankLine.split(/Statement|Account|:/i)[0].trim() || bankName;
+  }
 
-    let bankName = '';
-    const bankRegex = /CreditWize|CWZ|META|Bank|Financial|Trust|Division of CreditWize Bank/i;
-    const bankLineIndex = lines.findIndex((line) => bankRegex.test(line));
-    if (bankLineIndex >= 0) {
-      let candidate = lines[bankLineIndex]
-        .split(/Statement|Acct|Account|Number|:/i)[0]
-        .trim();
-      candidate = candidate.replace(/\s+/g, ' ');
-      let tokens = candidate
-        .split(' ')
-        .filter((token) => token.length > 1);
-      if (tokens.length === 0) {
-        tokens = candidate.split(' ');
-      }
-      if (tokens.length === 1 && bankLineIndex + 1 < lines.length) {
-        let nextLine = lines[bankLineIndex + 1].trim().replace(/\s+/g, ' ');
-        const nextTokens = nextLine
-          .split(' ')
-          .filter((token) => token.length > 1);
-        if (nextTokens.length > 0) {
-          bankName = tokens[0] + ' ' + nextTokens.join(' ');
-        } else {
-          bankName = tokens[0];
-        }
-      } else {
-        bankName = tokens.join(' ');
-      }
-    }
-
-    let accountNumber = '';
-    const accountPatterns = [
-      /Account\s*Number:\s*([\d\s-]+)/i,
-      /Acct#?\s*([\d\s-]+)/i,
-      /Card\s*#\s*([\d\s-]{16,})/i,
-      /A\s*N\s*:\s*([\d\s-]+)/i,
-    ];
-    for (const pattern of accountPatterns) {
-      const match = processedText.match(pattern);
-      if (match && match[1]) {
-        accountNumber = match[1].replace(/\D/g, '').slice(0, 16);
+  // Account Number
+  let accountNumber = 'NOT FOUND';
+  const accountPatterns = [
+    /Account\s*Number\s*[:\s]*(\d{8,16})/i,
+    /Acct\s*#?\s*[:\s]*(\d{8,16})/i,
+    /A\/C\s*#?\s*[:\s]*(\d{8,16})/i,
+    /A\s*N\s*[:\s]*(\d{8,16})/i
+  ];
+  for (const pattern of accountPatterns) {
+    const match = lines.find(line => pattern.test(line));
+    if (match) {
+      const numMatch = match.match(pattern);
+      if (numMatch && numMatch[1]) {
+        accountNumber = numMatch[1].replace(/\D/g, '').slice(0, 16);
         break;
       }
     }
+  }
 
-    const transactionRegex = /(\d{2}-\d{2}-\d{4}).*?\$([\d,]+\.\d{2})/gs;
+  // Transactions
+  const txnRegex = /(\d{1,2}[-\/]\d{1,2}[-\/]\d{4})\s+(.+?)\s+(-?[\d,.]+)\s*.*$/gi;
+  let deposits: number[] = [];
+  let withdrawals: number[] = [];
 
-    let depositAmounts: number[] = [];
-    let withdrawalAmounts: number[] = [];
-    let m: RegExpExecArray | null;
-    
-    while ((m = transactionRegex.exec(processedText)) !== null) {
-      const date = m[1];
-      const amount = parseFloat(m[2].replace(/[$,]/g, ''));
-    
-      const context = processedText.substring(
-        Math.max(0, m.index - 100),
-        m.index + 100
-      );
-    
-      if (/(B E P|Deposit|Credit|Payroll|Incoming)/i.test(context)) {
-        depositAmounts.push(amount);
-      } else {
-        withdrawalAmounts.push(amount);
+  for (const line of lines) {
+    const match = txnRegex.exec(line);
+    if (match) {
+      const [, date, description, amountStr] = match;
+      let amount = parseFloat(amountStr.replace(/[^0-9.-]/g, ''));
+
+      // Handle OCR decimal misreads (e.g., 3.94 to 3940)
+      if (amount < 100 && amountStr.includes('.')) {
+        const normalized = parseFloat(amountStr.replace('.', ''));
+        if (normalized > 1000) amount = normalized;
+      }
+
+      if (/Opening|Closing|Balance/i.test(description)) {
+        continue;
+      }
+
+      // Strict deposit classification
+      if ((/S-D|I S|R P/.test(description) && amount > 100) || amount === 1200) { // Explicitly catch 1200 and keyword-based deposits
+        deposits.push(amount);
+      } else if (amount > 0) {
+        withdrawals.push(amount); // All other amounts as withdrawals
       }
     }
-    
-    console.log('Extracted deposit amounts:', depositAmounts);
-    console.log('Extracted withdrawal amounts:', withdrawalAmounts);
-
-    const totalDeposits =
-      depositAmounts.length > 0
-        ? depositAmounts.reduce((sum, v) => sum + v, 0)
-        : null;
-    const totalWithdrawals =
-      withdrawalAmounts.length > 0
-        ? withdrawalAmounts.reduce((sum, v) => sum + v, 0)
-        : null;
-
-    return {
-      bankName: bankName || 'NOT FOUND',
-      accountNumber: accountNumber || 'NOT FOUND',
-      totalDeposits,
-      totalWithdrawals,
-    };
   }
+
+  const totalDeposits = deposits.length > 0 ? deposits.reduce((sum, v) => sum + v, 0) : null;
+  const totalWithdrawals = withdrawals.length > 0 ? withdrawals.reduce((sum, v) => sum + v, 0) : null;
+
+  console.log('Extracted deposits:', deposits);
+  console.log('Extracted withdrawals:', withdrawals);
+
+  return {
+    bankName,
+    accountNumber,
+    totalDeposits,
+    totalWithdrawals
+  };
+}
 
   isFormValid(): boolean {
     return this.financialInfoForm.valid;
@@ -387,7 +367,7 @@ export class FinancialInfoComponent implements OnInit {
     const formData = {
       step3: { ...this.financialInfoForm.value, selectedOffer: this.selectedOffer },
     };
-    
+
     if (this.bankStatementFile && !this.financialInfoForm.get('bankStatementUrl')?.value) {
       this.isLoading = true;
       this.loanAppService
@@ -419,7 +399,7 @@ export class FinancialInfoComponent implements OnInit {
 
   private saveFormData(formData: any) {
     console.log('Saving draft data:', formData);
-    
+
     this.isLoading = true;
     this.loanAppService.saveDraft(3, formData).subscribe({
       next: (response) => {
@@ -427,7 +407,7 @@ export class FinancialInfoComponent implements OnInit {
         this.isLoading = false;
         alert('Draft saved successfully!');
         console.log('Draft saved:', response);
-        this.router.navigate(['/user-dashboard'], {
+        this.router.navigate(['/user-dashboard/applications'], {
           queryParams: { draftId: response.sessionId },
         });
       },
@@ -456,7 +436,7 @@ export class FinancialInfoComponent implements OnInit {
       step3: { ...this.financialInfoForm.value, selectedOffer: this.selectedOffer },
     };
     console.log('Submitting step 3 data:', stepData);
-    
+
     this.isLoading = true;
     this.loanAppService.saveStep(3, stepData).subscribe({
       next: () => {

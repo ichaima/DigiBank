@@ -229,4 +229,60 @@ input:focus, select:focus {
   .progress-indicator .connector {
     top: 16px;
   }
+  /* Custom gold shadow */
+.shadow-gold-sm {
+  box-shadow: 0 2px 8px -1px rgba(245, 200, 100, 0.3);
+}
+
+/* Form input focus states */
+.focus\:ring-gold-100:focus {
+  --tw-ring-color: rgba(245, 220, 170, 0.5);
+}
+
+/* Progress indicator connector */
+.progress-indicator .connector.active {
+  background: linear-gradient(to right, #f5c864, #f5b850);
+}
+
+/* Range slider thumb (cross-browser) */
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  background: #f5c864;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 3px rgba(245, 200, 100, 0.3);
+}
+}
+/* Replace the slider styles in your CSS */
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 6px;
+  background: rgba(30, 41, 59, 0.2); /* Navy-800 (opacity 20%) */
+  border-radius: 3px;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  background: #1e293b; /* Navy-800 (full opacity) */
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid #f5c864; /* Gold-400 border for contrast */
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.1);
+  background: #0f172a; /* Navy-900 when dragging */
 }

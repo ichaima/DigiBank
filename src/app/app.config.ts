@@ -7,6 +7,8 @@ import { AuthInterceptor } from './interceptors/auth.interceptor';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDialogModule, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
+import { PdfViewerModule } from 'ng2-pdf-viewer'; // Add this
+
 
 
 
@@ -17,7 +19,9 @@ export const appConfig: ApplicationConfig = {
       MatIconModule ,
       MatIconModule,
       MatDialogModule,
-      MatButtonModule
+      MatButtonModule,
+      PdfViewerModule // Add this
+
   
     ),
     provideRouter(routes),

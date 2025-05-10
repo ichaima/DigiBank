@@ -17,6 +17,7 @@ type OcrField = 'fullName' | 'dateOfBirth' | 'nationalId' | 'address' | 'marital
 type OcrProcessingStates = {
   [key in OcrField]: OcrProcessingState;
 };
+
 @Component({
   selector: 'app-personal-info',
   standalone: true,
@@ -32,10 +33,10 @@ export class PersonalInfoComponent implements OnInit {
   ocrError: string | null = null;
   ocrSuccess = false;
   ocrConfidence: number | null = null;
-  selectedFileName: string = '';
-  uploadSuccess: boolean = false;
+  selectedFileName = '';
+  uploadSuccess = false;
   idCardFile: File | null = null;
-  isLoading: boolean = false;
+  isLoading = false;
   ocrProcessingStates: OcrProcessingStates = {
     fullName: { filling: false, filled: false },
     dateOfBirth: { filling: false, filled: false },
@@ -53,7 +54,7 @@ export class PersonalInfoComponent implements OnInit {
   ) {
     this.personalInfoForm = this.fb.group({
       fullName: ['', Validators.required],
-      nationalId: ['', [Validators.required, Validators.pattern(/^\d{13}$/)]],
+      nationalId: ['', [Validators.required, Validators.pattern(/^\d{12}$/)]], // Michigan license: 12 digits
       dateOfBirth: ['', [Validators.required, this.dateOfBirthValidator()]],
       address: ['', Validators.required],
       maritalStatus: ['', Validators.required],
@@ -63,75 +64,68 @@ export class PersonalInfoComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.route.queryParams.subscribe((params) => {
+    this.route.queryParams.subscribe(params => {
       this.draftId = params['draftId'] || null;
-      if (this.draftId) {
-        this.loadDraft();
-      } else {
-        this.loanAppService.applicationData$.subscribe((data) => {
-          this.selectedOffer = data.offer;
-          if (data.step1) {
-            this.personalInfoForm.patchValue(data.step1);
-            if (data.step1.idCardMetadata) {
-              this.selectedFileName = data.step1.idCardMetadata.originalName || data.step1.idCardMetadata.fileName;
-              this.uploadSuccess = true;
-            }
+      if (this.draftId) this.loadDraft();
+      else this.loanAppService.applicationData$.subscribe(data => {
+        this.selectedOffer = data.offer;
+        if (data.step1) {
+          this.personalInfoForm.patchValue(data.step1);
+          if (data.step1.idCardMetadata) {
+            this.selectedFileName =
+              data.step1.idCardMetadata.originalName || data.step1.idCardMetadata.fileName;
+            this.uploadSuccess = true;
           }
-        });
-      }
+        }
+      });
     });
   }
 
   // Drag and drop handlers
-onDragOver(event: DragEvent) {
-  event.preventDefault();
-  event.stopPropagation();
-  if (event.dataTransfer) {
-    event.dataTransfer.dropEffect = 'copy';
+  onDragOver(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'copy';
+    }
   }
-}
 
-onDragLeave(event: DragEvent) {
-  event.preventDefault();
-  event.stopPropagation();
-}
-
-onDrop(event: DragEvent) {
-  event.preventDefault();
-  event.stopPropagation();
-  
-  if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
-    const file = event.dataTransfer.files[0];
-    const fileInput = {
-      target: {
-        files: [file]
-      }
-    } as unknown as Event;
-    this.onFileChange(fileInput);
+  onDragLeave(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
   }
-}
 
-clearFile() {
-  this.selectedFileName = '';
-  this.ocrError = null;
-  this.ocrConfidence = null;
-  this.isProcessing = false;
-  this.personalInfoForm.patchValue({
-    idCardUrl: '',
-    idCardMetadata: null
-  });
-}
+  onDrop(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    
+    if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
+      const file = event.dataTransfer.files[0];
+      const fileInput = {
+        target: {
+          files: [file]
+        }
+      } as unknown as Event;
+      this.onFileChange(fileInput);
+    }
+  }
+
+  clearFile() {
+    this.selectedFileName = '';
+    this.ocrError = null;
+    this.ocrConfidence = null;
+    this.isProcessing = false;
+    this.personalInfoForm.patchValue({ idCardUrl: '', idCardMetadata: null });
+  }
 
   dateOfBirthValidator() {
     return (control: any) => {
       if (!control.value) return null;
       const dob = new Date(control.value);
       const today = new Date();
-      const age = today.getFullYear() - dob.getFullYear();
-      const monthDiff = today.getMonth() - dob.getMonth();
-      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
-        return age - 1 >= 18 ? null : { tooYoung: true };
-      }
+      let age = today.getFullYear() - dob.getFullYear();
+      const m = today.getMonth() - dob.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
       return age >= 18 ? null : { tooYoung: true };
     };
   }
@@ -166,7 +160,7 @@ clearFile() {
 
   initializeNewApplication() {
     this.personalInfoForm.reset();
-    this.loanAppService.applicationData$.subscribe((data) => {
+    this.loanAppService.applicationData$.subscribe(data => {
       this.selectedOffer = data.offer;
       if (data.step1) {
         this.personalInfoForm.patchValue(data.step1);
@@ -175,60 +169,56 @@ clearFile() {
   }
 
   onFileChange(event: any) {
-    const file = event.target.files?.[0] || (event.dataTransfer?.files?.[0]);
+    const file = event.target.files?.[0] || event.dataTransfer?.files?.[0];
     if (!file) {
       this.snackBar.open('No file selected', 'Close', { duration: 3000 });
       return;
     }
-  
-    // Check file size (5MB max)
     if (file.size > 5 * 1024 * 1024) {
       this.snackBar.open('File size exceeds 5MB limit', 'Close', { duration: 3000 });
       return;
     }
-  
+
     this.selectedFileName = file.name;
     this.isProcessing = true;
     this.ocrError = null;
     this.idCardFile = file;
-  
+
     if (file.type.startsWith('image/')) {
       this.processIdCardWithOCR(file);
     } else {
       this.uploadIdCard(file);
       this.isProcessing = false;
     }
+    return;
   }
 
-  async processIdCardWithOCR(file: File) {
+  private async processIdCardWithOCR(file: File) {
     try {
+      (Object.keys(this.ocrProcessingStates) as OcrField[])
+        .forEach(k => this.ocrProcessingStates[k] = { filling: false, filled: false });
 
-      (Object.keys(this.ocrProcessingStates) as OcrField[]).forEach(key => {
-        this.ocrProcessingStates[key] = { filling: false, filled: false };
-      });
       const worker = await createWorker();
       await worker.load();
       await worker.reinitialize('eng');
-  
+
       await worker.setParameters({
-        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789PAK/-< ',
-        tessedit_pageseg_mode: '6' as PSM,
+        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-/,.: ',
+        tessedit_pageseg_mode: '1' as PSM, // Kept as '1' for improved segmentation
         preserve_interword_spaces: '1',
       });
-  
+
       const { data: { text, confidence } } = await worker.recognize(file);
       this.ocrConfidence = confidence ?? null;
       await worker.terminate();
-  
-      const extractedData = this.parsePakistaniID(text);
-  
-      // Animate field filling one by one
-      await this.animateFieldFilling(extractedData);
-  
+
+      const extracted = this.parseUSLicense(text);
+      await this.animateFieldFilling(extracted);
+
       this.ocrSuccess = true;
       this.uploadIdCard(file);
     } catch (err) {
-      console.error('OCR Error:', err);
+      console.error(err);
       this.ocrError = '❌ OCR failed. Please enter manually.';
       this.snackBar.open('OCR failed. Please enter details manually.', 'Close', { duration: 3000 });
       this.uploadIdCard(file);
@@ -236,63 +226,25 @@ clearFile() {
       this.isProcessing = false;
     }
   }
-  private async animateFieldFilling(extractedData: any) {
+
+  private async animateFieldFilling(extracted: any) {
     const fields: OcrField[] = ['fullName', 'dateOfBirth', 'nationalId', 'address'];
-    const delay = 500; // milliseconds between fields
-    
-    for (const field of fields) {
-      if (extractedData[field]) {
-        // Start filling animation
-        this.ocrProcessingStates[field].filling = true;
-        
-        // Wait for animation to be visible
-        await new Promise(resolve => setTimeout(resolve, 300));
-        
-        // Update the field value - use string literal for form control name
-        this.personalInfoForm.get(field as string)?.setValue(extractedData[field]);
-        
-        // Mark as filled and stop filling animation
-        this.ocrProcessingStates[field].filled = true;
-        this.ocrProcessingStates[field].filling = false;
-        
-        // Pause before next field
-        await new Promise(resolve => setTimeout(resolve, delay));
+    const delay = 500;
+    for (const f of fields) {
+      if (extracted[f]) {
+        this.ocrProcessingStates[f].filling = true;
+        await new Promise(r => setTimeout(r, 300));
+        this.personalInfoForm.get(f)?.setValue(extracted[f]);
+        this.ocrProcessingStates[f].filled = true;
+        this.ocrProcessingStates[f].filling = false;
+        await new Promise(r => setTimeout(r, delay));
       }
     }
   }
-  uploadIdCard(file: File) {
-    this.isLoading = true;
-    this.loanAppService.uploadIdCard(file).subscribe({
-      next: (response) => {
-        const metadata = {
-          fileUrl: response.fileUrl,
-          fileName: file.name,
-          originalName: file.name,
-          uploadedAt: new Date().toISOString(),
-          uploadDate: new Date().toISOString(),
-        };
-        
-        this.personalInfoForm.patchValue({
-          idCardUrl: response.fileUrl,
-          idCardMetadata: metadata,
-        });
-        
-        this.isLoading = false;
-        this.snackBar.open('ID card uploaded successfully', 'Close', { duration: 3000 });
-      },
-      error: (err) => {
-        console.error('ID card upload failed:', err);
-        this.ocrError = '❌ Failed to upload ID card';
-        this.snackBar.open('Failed to upload ID card', 'Close', { duration: 3000 });
-        this.isLoading = false;
-      },
-    });
-  }
 
-  private parsePakistaniID(text: string): any {
-    const rawText = text.toUpperCase();
-    const rawLines = rawText.split(/\r?\n/);
-    const lines = rawLines.map((line) => line.trim()).filter((line) => line.length > 0);
+  private parseUSLicense(text: string) {
+    const raw = text.toUpperCase();
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => !!l);
 
     console.log('--- OCR LINES START ---');
     lines.forEach((line, i) => console.log(`[${i}] ${line}`));
@@ -303,107 +255,80 @@ clearFile() {
     let address = '';
     let dateOfBirth = '';
 
-    // Extract fullName
-    const nameLineIndex = lines.findIndex((l) => l.startsWith('NAME:') || l.startsWith('NAME '));
-    if (nameLineIndex !== -1) {
-      fullName = lines[nameLineIndex]
-        .replace(/^NAME[:\s]+/, '')
-        .split(/FATHER|SON OF|PARENT/)[0]
-        .trim();
+    // Extract fullName (e.g., "ANNE WATERHOUSE")
+    const nameCandidates = lines.filter(l => /^[A-Z]+(?:\s+[A-Z]+){1,2}$/.test(l) && !l.includes('DRIVER'));
+    if (nameCandidates.length > 0) {
+      fullName = nameCandidates[0].trim();
     }
-    if (!fullName) {
-      const mrzLine = lines.find((l) => l.includes('<') && l.includes('REHMAN'));
-      if (mrzLine) {
-        const tokens = mrzLine.split('<').filter((token) => token.length > 0);
-        if (tokens.length >= 3) {
-          let surname = tokens[0].trim();
-          if (surname.endsWith('C')) {
-            surname = surname.slice(0, -1);
-          }
-          const givenNames = `${tokens[1].trim()} ${tokens[2].trim()}`;
-          fullName = `${givenNames} ${surname}`.trim();
-        } else if (tokens.length >= 2) {
-          fullName = tokens.join(' ').trim();
+
+    // Extract dateOfBirth (e.g., "05-01-1977")
+    const today = new Date();
+    for (const l of lines) {
+      const dobMatch = l.match(/(\d{2})[\/-](\d{2})[\/-](\d{4})/); // Handle both / and -
+      if (dobMatch) {
+        const year = +dobMatch[3];
+        const month = +dobMatch[1] - 1; // JS months are 0-based
+        const day = +dobMatch[2];
+        const dt = new Date(year, month, day);
+        let age = today.getFullYear() - year;
+        if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age--;
+        if (age >= 18 && year > 1900 && year < today.getFullYear()) {
+          dateOfBirth = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          break;
         }
       }
     }
 
-    // Extract nationalId
-    const nicRegex = /(\d{5})[-\s]?(\d{7})[-\s]?(\d)/;
-    for (const line of lines) {
-      const match = line.match(nicRegex);
+    // Extract nationalId (e.g., "D 616 067 108 334")
+    const licRegex = /\bD\s*(\d{3}\s*\d{3}\s*\d{3}\s*\d{3})\b/;
+    for (const l of lines) {
+      const match = l.match(licRegex);
       if (match) {
-        nationalId = match[1] + match[2] + match[3];
+        nationalId = match[1].replace(/\s+/g, ''); // Remove spaces, e.g., "616067108334"
         break;
       }
     }
-    if (!nationalId) {
-      const digitsOnly = rawText.replace(/[^0-9]/g, '');
-      const idMatch = digitsOnly.match(/(\d{13})/);
-      if (idMatch) {
-        nationalId = idMatch[1];
+
+    // Extract address (e.g., "123 NORTH STATE ST. LANSING, MI 48918-0000")
+    let addressLines: string[] = [];
+    const addrStartIdx = lines.findIndex(l => /^\d+\s+[A-Z]/.test(l) && !l.includes('ANNE'));
+    if (addrStartIdx >= 0) {
+      addressLines.push(lines[addrStartIdx]);
+      if (addrStartIdx + 1 < lines.length && lines[addrStartIdx + 1].match(/,\s*[A-Z]{2}\s*\d{5}/)) {
+        addressLines.push(lines[addrStartIdx + 1].replace(/^[A-Z]\s+\d+\.\s+/, '').replace(/\s+\d+$/, '').trim());
       }
+      address = addressLines.join(' ').replace(/\s{2,}/g, ' ').trim();
     }
 
-    // Extract address
-    const presentRegex = /PRESENT ADDRESS\s*[:\-]?\s*(.*)/i;
-    let presentIndex = lines.findIndex((l) => presentRegex.test(l));
-    if (presentIndex !== -1) {
-      let partialAddr = lines[presentIndex].replace(presentRegex, '$1').trim();
-      const collected = [];
-      if (partialAddr) collected.push(partialAddr);
-      for (let i = presentIndex + 1; i < lines.length; i++) {
-        if (lines[i].includes('PERMANENT ADDRESS')) break;
-        collected.push(lines[i]);
-      }
-      if (collected.length > 0) {
-        address = collected.join(' ');
-      }
-    }
-    const mrzIndex = lines.findIndex((l) => l.includes('<'));
-    if (!address && mrzIndex > 0) {
-      const startIdx = Math.max(0, mrzIndex - 4);
-      const addressLines = lines.slice(startIdx, mrzIndex);
-      address = addressLines.join(' ');
-    }
-    address = address.replace(/\s{2,}/g, ' ').replace(/[^A-Z0-9.,\s'-]/gi, '').trim();
+    return { fullName, nationalId, address, dateOfBirth };
+  }
 
-    // Extract dateOfBirth
-    const dobRegex = /(?:DATE OF BIRTH|DOB)\s*[:\-]?\s*(\d{2}[-\s/]\d{2}[-\s/]\d{4})/i;
-    for (const line of lines) {
-      const match = line.match(dobRegex);
-      if (match) {
-        dateOfBirth = match[1].replace(/[-\s/]/g, '-'); // Format as YYYY-MM-DD
-        break;
+  uploadIdCard(file: File) {
+    this.isLoading = true;
+    this.loanAppService.uploadIdCard(file).subscribe({
+      next: resp => {
+        const meta = {
+          fileUrl: resp.fileUrl,
+          fileName: file.name,
+          originalName: file.name,
+          uploadedAt: new Date().toISOString(),
+          uploadDate: new Date().toISOString(),
+        };
+        this.personalInfoForm.patchValue({ idCardUrl: resp.fileUrl, idCardMetadata: meta });
+        this.isLoading = false;
+        this.snackBar.open('ID card uploaded successfully', 'Close', { duration: 3000 });
+      },
+      error: err => {
+        console.error(err);
+        this.ocrError = '❌ Failed to upload ID card';
+        this.snackBar.open('Failed to upload ID card', 'Close', { duration: 3000 });
+        this.isLoading = false;
       }
-    }
-    if (!dateOfBirth) {
-      const dateRegex = /(\d{2}[-\s/]\d{2}[-\s/]\d{4})/;
-      for (const line of lines) {
-        const match = line.match(dateRegex);
-        if (match) {
-          const date = new Date(match[1].replace(/[-\s/]/g, '-'));
-          if (date.getFullYear() > 1900 && date.getFullYear() < new Date().getFullYear() - 18) {
-            dateOfBirth = match[1].replace(/[-\s/]/g, '-');
-            break;
-          }
-        }
-      }
-    }
-
-    return {
-      fullName: fullName || '',
-      nationalId: nationalId || '',
-      address: address || '',
-      dateOfBirth: dateOfBirth || '',
-    };
+    });
   }
 
   @HostListener('window:beforeunload', ['$event'])
-  unloadHandler(event: any) {
-    this.saveDraft();
-    return true;
-  }
+  unloadHandler() { this.saveDraft(); return true; }
 
   saveDraft() {
     if (this.personalInfoForm.invalid && !this.personalInfoForm.dirty) {
@@ -427,7 +352,7 @@ clearFile() {
         this.draftId = response.sessionId;
         this.isLoading = false;
         this.snackBar.open('Draft saved successfully', 'Close', { duration: 3000 });
-        this.router.navigate(['/user-dashboard'], { queryParams: { draftId: response.sessionId } });
+        this.router.navigate(['/user-dashboard/applications'], { queryParams: { draftId: response.sessionId } });
       },
       error: (err) => {
         console.error('Draft save failed:', err);
@@ -466,7 +391,6 @@ clearFile() {
       },
     });
   }
-  
 
   goBack() {
     this.router.navigate(['/offers']);

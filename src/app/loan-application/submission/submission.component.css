@@ -1,170 +1,181 @@
-/* General Styles */
-.submission-success-container {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  background-color: #f5f5f5;
-  font-family: 'Arial', sans-serif;
-  padding: 5rem;
-  padding-bottom: 80px;
+/* Animation Keyframes */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-15px); }
 }
 
-/* Content Wrapper: Centers all content in a fixed-width container */
-.success-content {
-  width: 100%;
-  max-width: 800px; /* Adjust as needed */
-  background-color: #fff;
-  border-radius: 10px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  padding: 2rem;
-  text-align: center;
+@keyframes float-1 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(10px, 15px); }
+}
+
+@keyframes float-2 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-15px, 10px); }
+}
+
+@keyframes float-3 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(5px, -10px); }
+}
+
+@keyframes float-4 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-10px, -5px); }
+}
+
+@keyframes float-5 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(5px, 5px) scale(1.1); }
+}
+
+@keyframes float-6 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-5px, -5px) scale(1.1); }
+}
+
+@keyframes float-petal-1 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(5px, -10px); }
+}
+
+@keyframes float-petal-2 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-5px, 10px); }
+}
+
+@keyframes float-petal-3 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(8px, 5px); }
+}
+
+@keyframes float-petal-4 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-8px, -5px); }
+}
+
+@keyframes bounce-in {
+  0% { transform: scale(0.8); opacity: 0; }
+  50% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+@keyframes pulse-slow {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.3; }
+}
+
+@keyframes shine {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(5deg); }
+  75% { transform: rotate(-5deg); }
+}
+
+@keyframes sparkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.2); }
+}
+
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(1.1); }
+  50% { transform: scale(1); }
+  75% { transform: scale(1.05); }
+}
+
+@keyframes bounce-horizontal {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes progress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+/* Animation Classes */
+.animate-float { animation: float 3s ease-in-out infinite; }
+.animate-float-1 { animation: float-1 8s ease-in-out infinite; }
+.animate-float-2 { animation: float-2 10s ease-in-out infinite; }
+.animate-float-3 { animation: float-3 12s ease-in-out infinite; }
+.animate-float-4 { animation: float-4 9s ease-in-out infinite; }
+.animate-float-5 { animation: float-5 7s ease-in-out infinite; }
+.animate-float-6 { animation: float-6 6s ease-in-out infinite; }
+.animate-float-petal-1 { animation: float-petal-1 5s ease-in-out infinite; }
+.animate-float-petal-2 { animation: float-petal-2 6s ease-in-out infinite; }
+.animate-float-petal-3 { animation: float-petal-3 7s ease-in-out infinite; }
+.animate-float-petal-4 { animation: float-petal-4 8s ease-in-out infinite; }
+.animate-bounce-in { animation: bounce-in 0.6s cubic-bezier(0.215, 0.61, 0.355, 1) forwards; }
+.animate-pulse-slow { animation: pulse-slow 3s ease-in-out infinite; }
+.animate-shine { animation: shine 2s ease-in-out infinite; }
+.animate-wiggle { animation: wiggle 0.6s ease-in-out infinite; }
+.animate-sparkle { animation: sparkle 1.5s ease-in-out infinite; }
+.animate-heartbeat { animation: heartbeat 1.5s ease-in-out infinite; }
+.animate-bounce-horizontal { animation: bounce-horizontal 1.5s ease-in-out infinite; }
+.animate-fade-in { animation: fade-in 0.8s ease-out forwards; }
+.animate-progress { animation: progress 2s ease-in-out infinite alternate; }
+
+/* Confetti Effect */
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background-color: #f9d423;
+  opacity: 0;
+  animation: confetti 5s ease-in-out infinite;
+}
+
+.confetti:nth-child(1) {
+  left: 10%;
+  animation-delay: 0s;
+  background-color: #f9d423;
+}
+.confetti:nth-child(2) {
+  left: 20%;
+  animation-delay: 0.5s;
+  background-color: #f9a602;
+}
+.confetti:nth-child(3) {
+  left: 30%;
+  animation-delay: 1.5s;
+  background-color: #f9d423;
+}
+.confetti:nth-child(4) {
+  left: 40%;
+  animation-delay: 2s;
+  background-color: #f9a602;
+}
+.confetti:nth-child(5) {
+  left: 50%;
+  animation-delay: 2.5s;
+  background-color: #f9d423;
+}
+
+@keyframes confetti {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+}
+
+/* Success Petal Animation */
+.success-petal {
   position: relative;
-}
-
-/* Success Icon */
-.success-icon {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 1rem;
-  z-index: 1; /* Ensure it remains above any overlapping elements */
-}
-
-.success-icon img {
-  width: 80px; /* Adjust size if needed */
-  display: block;
-}
-
-/* Header */
-.header {
-  margin-bottom: 2rem;
-  padding-top: 4rem; /* Add some top padding so the header does not hide the icon */
-  position: relative;
-  z-index: 0;
-}
-
-.header h1 {
-  font-size: 1.8rem; /* Slightly reduce if too big */
-  color: #102C57;
-  margin-bottom: 0.5rem;
-}
-
-.header p {
-  font-size: 1rem;
-  color: #666;
-}
-
-/* Reference Details */
-.reference-details {
-  background-color: #fff;
-  padding: 1.5rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  margin: 0 auto 2rem auto;
-  width: 100%;
-  max-width: 600px;
-}
-
-/* Next Steps */
-.next-steps {
-  background-color: #fff;
-  padding: 1.5rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  margin: 0 auto 2rem auto;
-  width: 100%;
-  max-width: 600px;
-}
-
-.next-steps h2 {
-  font-size: 1.5rem;
-  color: #102C57;
-  margin-bottom: 1rem;
-}
-
-.next-steps ul {
-  list-style-type: none;
-  padding: 0;
-}
-
-.next-steps ul li {
-  font-size: 1rem;
-  color: #333;
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 0.5rem;
-}
-
-/* Icons */
-.step-icon {
-  width: 20px;
-  height: 20px;
-}
-
-/* Actions */
-.actions-container {
-  display: flex;
   justify-content: center;
-  gap: 1rem;
-  margin-top: 1.5rem;
 }
 
-.btn-dashboard,
-.btn-download {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0.75rem 1.5rem;
-  border: none;
-  border-radius: 10px;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: background-color 0.3s ease;
+/* Hover Effects */
+.transform-hover:hover {
+  transform: scale(1.02);
+  transition: transform 0.3s ease;
 }
-
-.btn-dashboard {
-  background-color: #2563EB;
-  color: #FFFFFF;
-}
-
-.btn-dashboard:hover {
-  background-color: #1D4ED8;
-}
-
-.btn-download {
-  background-color: #102C57;
-  color: #FFFFFF;
-}
-
-.btn-download:hover {
-  background-color: #0a1f3d;
-}
-
-/* Button Icons */
-.button-icon {
-  width: 18px;
-  height: 18px;
-}
-
-/* Loading State (Optional) */
-.loading-state {
-  text-align: center;
-}
-
-.loading-state .spinner {
-  width: 50px;
-  height: 50px;
-  border: 6px solid #ccc;
-  border-top: 6px solid #2563EB;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin: 0 auto 1rem auto;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-

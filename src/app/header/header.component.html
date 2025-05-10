@@ -13,22 +13,24 @@
     
     <!-- Navigation -->
     <nav class="hidden md:flex items-center space-x-8">
-      <a href="#" class="relative group hover:text-gold-300 transition-colors duration-200">
-        <span>Home</span>
-        <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-gold-300 group-hover:w-full transition-all duration-300"></span>
-      </a>
-      <a href="#features" class="relative group hover:text-gold-300 transition-colors duration-200">
-        <span>Features</span>
-        <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-gold-300 group-hover:w-full transition-all duration-300"></span>
-      </a>
-      <a href="#how-it-works" class="relative group hover:text-gold-300 transition-colors duration-200">
-        <span>How It Works</span>
-        <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-gold-300 group-hover:w-full transition-all duration-300"></span>
-      </a>
-      <a href="#faq" class="relative group hover:text-gold-300 transition-colors duration-200">
-        <span>FAQ</span>
-        <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-gold-300 group-hover:w-full transition-all duration-300"></span>
-      </a>
+      <ng-container *ngIf="!isBankAgent && !isDigiBankAdmin">
+        <a href="#" class="relative group hover:text-gold-300 transition-colors duration-200">
+          <span>Home</span>
+          <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-gold-300 group-hover:w-full transition-all duration-300"></span>
+        </a>
+        <a href="#features" class="relative group hover:text-gold-300 transition-colors duration-200">
+          <span>Features</span>
+          <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-gold-300 group-hover:w-full transition-all duration-300"></span>
+        </a>
+        <a href="#how-it-works" class="relative group hover:text-gold-300 transition-colors duration-200">
+          <span>How It Works</span>
+          <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-gold-300 group-hover:w-full transition-all duration-300"></span>
+        </a>
+        <a href="#faq" class="relative group hover:text-gold-300 transition-colors duration-200">
+          <span>FAQ</span>
+          <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-gold-300 group-hover:w-full transition-all duration-300"></span>
+        </a>
+      </ng-container>
       
       <!-- User Dropdown -->
       <div *ngIf="isLoggedIn" class="relative ml-4">
@@ -40,24 +42,66 @@
           <span class="font-medium">{{ userName }}</span>
           <i class="fas fa-chevron-down text-xs transition-transform duration-200" [ngClass]="{'rotate-180': showDropdown}"></i>
         </button>
+        
         <div *ngIf="showDropdown" @dropdownAnimation class="absolute right-0 mt-2 w-56 bg-white text-navy-800 rounded-lg shadow-xl py-1 overflow-hidden">
-          <a (click)="navigateToDrafts()" class="flex items-center px-4 py-3 hover:bg-beige-100 cursor-pointer transition-colors">
-            <i class="fas fa-file-alt mr-3 text-gold-400"></i>
-            <span>Drafts</span>
-          </a>
-          <a routerLink="/user-dashboard/applications" class="flex items-center px-4 py-3 hover:bg-beige-100 transition-colors">
-            <i class="fas fa-file-invoice-dollar mr-3 text-gold-400"></i>
-            <span>Applications</span>
-          </a>
-          <a routerLink="/user-dashboard/profile" class="flex items-center px-4 py-3 hover:bg-beige-100 transition-colors">
-            <i class="fas fa-user mr-3 text-gold-400"></i>
-            <span>Profile</span>
-          </a>
-          <div class="border-t border-beige-200 my-1"></div>
-          <a (click)="logout()" class="flex items-center px-4 py-3 hover:bg-beige-100 cursor-pointer transition-colors">
-            <i class="fas fa-sign-out-alt mr-3 text-gold-400"></i>
-            <span>Logout</span>
-          </a>
+          <ng-container *ngIf="isDigiBankAdmin; then adminMenu; else bankAgentOrCustomer"></ng-container>
+          
+          <ng-template #adminMenu>
+            <!-- Admin Menu -->
+            <a (click)="navigateToReports()" class="flex items-center px-4 py-3 hover:bg-beige-100 cursor-pointer transition-colors">
+              <i class="fas fa-chart-bar mr-3 text-gold-400"></i>
+              <span>Reports</span>
+            </a>
+            <a (click)="navigateToStats()" class="flex items-center px-4 py-3 hover:bg-beige-100 cursor-pointer transition-colors">
+              <i class="fas fa-chart-line mr-3 text-gold-400"></i>
+              <span>Stats</span>
+            </a>
+            <div class="border-t border-beige-200 my-1"></div>
+            <a (click)="logout()" class="flex items-center px-4 py-3 hover:bg-beige-100 cursor-pointer transition-colors">
+              <i class="fas fa-sign-out-alt mr-3 text-gold-400"></i>
+              <span>Logout</span>
+            </a>
+          </ng-template>
+          
+          <ng-template #bankAgentOrCustomer>
+            <ng-container *ngIf="isBankAgent; else customerMenu">
+              <!-- Bank Agent Menu -->
+              <a (click)="navigateToAgentDashboard()" class="flex items-center px-4 py-3 hover:bg-beige-100 cursor-pointer transition-colors">
+                <i class="fas fa-tasks mr-3 text-gold-400"></i>
+                <span>Manage Applications</span>
+              </a>
+              <a (click)="navigateToArchive()" class="flex items-center px-4 py-3 hover:bg-beige-100 cursor-pointer transition-colors">
+                <i class="fas fa-archive mr-3 text-gold-400"></i>
+                <span>Archive</span>
+              </a>
+              <div class="border-t border-beige-200 my-1"></div>
+              <a (click)="logout()" class="flex items-center px-4 py-3 hover:bg-beige-100 cursor-pointer transition-colors">
+                <i class="fas fa-sign-out-alt mr-3 text-gold-400"></i>
+                <span>Logout</span>
+              </a>
+            </ng-container>
+            
+            <ng-template #customerMenu>
+              <!-- Customer Menu -->
+              <a (click)="navigateToDrafts()" class="flex items-center px-4 py-3 hover:bg-beige-100 cursor-pointer transition-colors">
+                <i class="fas fa-file-alt mr-3 text-gold-400"></i>
+                <span>Drafts</span>
+              </a>
+              <a routerLink="/user-dashboard/applications" class="flex items-center px-4 py-3 hover:bg-beige-100 transition-colors">
+                <i class="fas fa-file-invoice-dollar mr-3 text-gold-400"></i>
+                <span>Applications</span>
+              </a>
+              <a routerLink="/user-dashboard/customer-archive" class="flex items-center px-4 py-3 hover:bg-beige-100 transition-colors">
+                <i class="fas fa-archive mr-3 text-gold-400"></i>
+                <span>Archive</span>
+              </a>
+              <div class="border-t border-beige-200 my-1"></div>
+              <a (click)="logout()" class="flex items-center px-4 py-3 hover:bg-beige-100 cursor-pointer transition-colors">
+                <i class="fas fa-sign-out-alt mr-3 text-gold-400"></i>
+                <span>Logout</span>
+              </a>
+            </ng-template>
+          </ng-template>
         </div>
       </div>
       
@@ -81,16 +125,39 @@
   <!-- Mobile Menu -->
   <div *ngIf="mobileMenuOpen" class="md:hidden bg-navy-700 px-6 py-4" @mobileMenuAnimation>
     <div class="flex flex-col space-y-4">
-      <a href="#" class="text-beige-100 hover:text-gold-300 transition-colors">Home</a>
-      <a href="#features" class="text-beige-100 hover:text-gold-300 transition-colors">Features</a>
-      <a href="#how-it-works" class="text-beige-100 hover:text-gold-300 transition-colors">How It Works</a>
-      <a href="#faq" class="text-beige-100 hover:text-gold-300 transition-colors">FAQ</a>
+      <ng-container *ngIf="!isBankAgent && !isDigiBankAdmin">
+        <a href="#" class="text-beige-100 hover:text-gold-300 transition-colors">Home</a>
+        <a href="#features" class="text-beige-100 hover:text-gold-300 transition-colors">Features</a>
+        <a href="#how-it-works" class="text-beige-100 hover:text-gold-300 transition-colors">How It Works</a>
+        <a href="#faq" class="text-beige-100 hover:text-gold-300 transition-colors">FAQ</a>
+      </ng-container>
       
       <div *ngIf="isLoggedIn" class="pt-4 border-t border-navy-600">
-        <a (click)="navigateToDrafts()" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors cursor-pointer">Drafts</a>
-        <a routerLink="/user-dashboard/applications" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors">Applications</a>
-        <a routerLink="/user-dashboard/profile" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors">Profile</a>
-        <a (click)="logout()" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors cursor-pointer">Logout</a>
+        <ng-container *ngIf="isDigiBankAdmin; then mobileAdminMenu; else mobileBankAgentOrCustomer"></ng-container>
+        
+        <ng-template #mobileAdminMenu>
+          <!-- Admin Mobile Menu -->
+          <a (click)="navigateToReports()" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors cursor-pointer">Reports</a>
+          <a (click)="navigateToStats()" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors cursor-pointer">Stats</a>
+          <a (click)="logout()" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors cursor-pointer">Logout</a>
+        </ng-template>
+        
+        <ng-template #mobileBankAgentOrCustomer>
+          <ng-container *ngIf="isBankAgent; else mobileCustomerMenu">
+            <!-- Bank Agent Mobile Menu -->
+            <a (click)="navigateToAgentDashboard()" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors cursor-pointer">Manage Applications</a>
+            <a (click)="navigateToArchive()" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors cursor-pointer">Archive</a>
+            <a (click)="logout()" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors cursor-pointer">Logout</a>
+          </ng-container>
+          
+          <ng-template #mobileCustomerMenu>
+            <!-- Customer Mobile Menu -->
+            <a (click)="navigateToDrafts()" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors cursor-pointer">Drafts</a>
+            <a routerLink="/user-dashboard/applications" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors">Applications</a>
+            <a routerLink="/user-dashboard/customer-archive" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors">Archive</a>
+            <a (click)="logout()" class="block py-2 text-beige-100 hover:text-gold-300 transition-colors cursor-pointer">Logout</a>
+          </ng-template>
+        </ng-template>
       </div>
       
       <div *ngIf="!isLoggedIn" class="flex space-x-3 pt-4 border-t border-navy-600">

@@ -1,101 +1,51 @@
-/* General Styles */
-.applications-section {
-  padding: 2rem;
-  background-color: #fff;
-  border-radius: 10px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+/* Custom animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.applications-section h1 {
-  font-size: 2rem;
-  color: #102C57;
-  margin-bottom: 1.5rem;
-  font-family: 'ADLaM Display', sans-serif;
+.application-card {
+  animation: fadeIn 0.5s ease-out forwards;
+  opacity: 0;
 }
 
-/* Filter Options */
-.filter-options {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
+/* Custom dialog styling */
+.custom-dialog {
+  border-radius: 12px;
+  overflow: hidden;
 }
 
-.filter-btn {
-  padding: 0.75rem 1.5rem;
-  background-color: #fff;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  font-size: 1rem;
-  color: #102C57;
-  cursor: pointer;
+.custom-dialog .mat-dialog-container {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Risk score colors */
+.risk-score-low {
+  color: #10B981;
+}
+
+.risk-score-medium {
+  color: #F59E0B;
+}
+
+.risk-score-high {
+  color: #EF4444;
+}
+
+/* Document preview styling */
+.document-preview {
   transition: all 0.3s ease;
 }
 
-.filter-btn:hover {
-  background-color: #e9ecef;
+.document-preview:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
-.filter-btn.active {
-  background-color: #102C57;
-  color: #fff;
-  border-color: #102C57;
-}
-
-/* Applications Table */
-.applications-table {
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th, td {
-  padding: 1rem;
-  text-align: left;
-  border-bottom: 1px solid #ddd;
-}
-
-th {
-  background-color: #f8f9fa;
-  font-weight: bold;
-}
-
-.status-badge {
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  font-size: 0.9rem;
-  font-weight: bold;
-  text-transform: uppercase;
-}
-
-.status-badge.pending {
-  background-color: rgba(240, 179, 33, 0.1);
-  color: #92400E;
-}
-
-.status-badge.approved {
-  background-color: rgba(6, 95, 70, 0.1);
-  color: #065F46;
-}
-
-.status-badge.rejected {
-  background-color: rgba(220, 38, 38, 0.1);
-  color: #DC2626;
-}
-
-.btn-view {
-  padding: 0.5rem 1rem;
-  background-color: #102C57;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.btn-view:hover {
-  background-color: #0a1f3d;
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .application-card {
+    margin-bottom: 1rem;
+  }
 }

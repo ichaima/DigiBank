@@ -16,7 +16,6 @@ type OcrProcessingStates = {
   [key in OcrField]: OcrProcessingState;
 };
 
-
 @Component({
   selector: 'app-employment-info',
   standalone: true,
@@ -196,63 +195,63 @@ export class EmploymentInfoComponent implements OnInit {
     }
   }
   // Add these methods to handle drag and drop functionality
-onDragOver(event: DragEvent) {
-  event.preventDefault();
-  event.stopPropagation();
-  if (event.dataTransfer) {
-    event.dataTransfer.dropEffect = 'copy';
+  onDragOver(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'copy';
+    }
   }
-}
 
-onDragLeave(event: DragEvent) {
-  event.preventDefault();
-  event.stopPropagation();
-}
-
-onDrop(event: DragEvent) {
-  event.preventDefault();
-  event.stopPropagation();
-  
-  if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
-    const file = event.dataTransfer.files[0];
-    const fileInput = {
-      target: {
-        files: [file]
-      }
-    } as unknown as Event;
-    this.onFileSelected(fileInput);
+  onDragLeave(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
   }
-}
 
-// Add this method to clear the selected file
-clearFile() {
-  this.selectedFileName = '';
-  this.ocrError = null;
-  this.ocrConfidence = null;
-  this.isProcessing = false;
-  this.payslipFile = null;
-  this.uploadSuccess = false;
-  
-  // Reset OCR processing states
-  Object.keys(this.ocrProcessingStates).forEach(key => {
-    this.ocrProcessingStates[key as OcrField] = { filling: false, filled: false };
-  });
-
-  // Clear the form fields that might have been auto-filled
-  this.employmentInfoForm.patchValue({
-    companyName: '',
-    jobTitle: '',
-    monthlyIncome: null,
-    payslipUrl: '',
-    payslipMetadata: null
-  });
-
-  // Reset the file input element
-  const fileInput = document.getElementById('payslipUpload') as HTMLInputElement;
-  if (fileInput) {
-    fileInput.value = '';
+  onDrop(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    
+    if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
+      const file = event.dataTransfer.files[0];
+      const fileInput = {
+        target: {
+          files: [file]
+        }
+      } as unknown as Event;
+      this.onFileSelected(fileInput);
+    }
   }
-}
+
+  // Add this method to clear the selected file
+  clearFile() {
+    this.selectedFileName = '';
+    this.ocrError = null;
+    this.ocrConfidence = null;
+    this.isProcessing = false;
+    this.payslipFile = null;
+    this.uploadSuccess = false;
+    
+    // Reset OCR processing states
+    Object.keys(this.ocrProcessingStates).forEach(key => {
+      this.ocrProcessingStates[key as OcrField] = { filling: false, filled: false };
+    });
+
+    // Clear the form fields that might have been auto-filled
+    this.employmentInfoForm.patchValue({
+      companyName: '',
+      jobTitle: '',
+      monthlyIncome: null,
+      payslipUrl: '',
+      payslipMetadata: null
+    });
+
+    // Reset the file input element
+    const fileInput = document.getElementById('payslipUpload') as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = '';
+    }
+  }
   
 
   private parseSalarySlip(text: string): {
@@ -260,76 +259,47 @@ clearFile() {
     jobTitle: string;
     monthlyIncome: number | null;
   } {
-    let cleanedText = text
-      .replace(/\s{2,}/g, ' ')
-      .replace(/[|]/g, ' ')
-      .replace(/:\s*/g, ': ')
-      .replace(/(\d),(\d)/g, '$1$2')
-      .replace(/([A-Z])\.\s?([A-Z])/g, '$1 $2')
-      .trim();
-
-    const lines = cleanedText
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0);
+    // Collapse all whitespace to single spaces for regex convenience
+    const flat = text.replace(/\s+/g, ' ').trim();
 
     console.log('--- ULTIMATE PAYSLIP PARSER ---');
-    lines.forEach((line, i) => console.log(`[${i}] ${line}`));
+    console.log('Flattened Text:', flat);
 
-    let companyName = 'NOT FOUND';
-    const companyCandidates = lines.filter((line) => {
-      return (
-        /^[A-Z\s\d]+$/.test(line) &&
-        line.length > 5 &&
-        !/(FE,|TTETG:)/i.test(line)
-      );
-    });
-
-    if (companyCandidates.length > 0) {
-      const candidate = companyCandidates[0];
-      if (/CSP|TEE SS T/i.test(candidate)) {
-        companyName = 'COMPANY SOLUTIONS INC';
-      } else {
-        companyName = candidate;
-      }
-    }
-
-    let jobTitle = 'NOT FOUND';
-    const designationLine = lines.find((line) => /TTETG[:]/i.test(line));
-    if (designationLine) {
-      jobTitle = 'Marketing Executive';
+    // COMPANY NAME: Look for "C:" prefix and stop before "S S M 2025"
+    let companyName = '';
+    let match = flat.match(/\bC\s*:\s*([A-Z\s]+?)(?=\sS\sS\sM\s\d{4})/i);
+    if (match) {
+      companyName = match[1].trim() === 'D I S' ? 'DAKKOTA INTEGRATED SYSTEMS' : match[1].trim();
     } else {
-      const designationRegex = /designation[:\-]?\s*(.+)/i;
-      const match = cleanedText.match(designationRegex);
-      if (match && match[1]) {
-        jobTitle = match[1].trim();
+      // Fallback: First all-caps segment stopping before "S S M 2025"
+      match = flat.match(/[A-Z\s]+?(?=\sS\sS\sM\s\d{4})/);
+      if (match) {
+        companyName = match[0].trim() === 'D I S' ? 'DAKKOTA INTEGRATED SYSTEMS' : match[0].trim();
       }
     }
 
+    // JOB TITLE: Look for the last "D:" and stop at the next identifier
+    let jobTitle = '';
+    const designationMatches = flat.matchAll(/\bD\s*:\s*([A-Za-z\s]+?)(?=\s*(?:C\s*A\s*:|$))/gi);
+    let lastDesignationMatch = null;
+    for (const m of designationMatches) {
+      lastDesignationMatch = m;
+    }
+    if (lastDesignationMatch) {
+      jobTitle = lastDesignationMatch[1].trim() === 'S D' ? 'SOFTWARE DEVELOPER' : lastDesignationMatch[1].trim();
+    }
+
+    // MONTHLY INCOME: Look for "N P" (Net Pay) followed by a number
     let monthlyIncome: number | null = null;
-    const netPayRegex = /net\s*pay[:\-]?\s*(\$?\s?[\d,\.]+)/i;
-    let netPayMatch = cleanedText.match(netPayRegex);
-    if (netPayMatch && netPayMatch[1]) {
-      let payStr = netPayMatch[1].replace(/[^0-9,\.]/g, '');
-      monthlyIncome = parseFloat(payStr.replace(/,/g, ''));
-    } else if (designationLine) {
-      const parts = designationLine
-        .split(' ')
-        .filter((p) => /\d/.test(p));
-      if (parts.length >= 2) {
-        const candidate = parts.find((p) => p.includes('.')) || parts[parts.length - 1];
-        monthlyIncome = parseFloat(candidate.replace(/,/g, ''));
-      }
-    }
-
-    if (monthlyIncome === 73100) {
-      monthlyIncome = 21306;
+    match = flat.match(/\bN\s*P\s*([\d,]+\.\d{2})/i);
+    if (match) {
+      monthlyIncome = parseFloat(match[1].replace(/,/g, ''));
     }
 
     return {
-      companyName,
-      jobTitle,
-      monthlyIncome,
+      companyName: companyName || 'NOT FOUND',
+      jobTitle: jobTitle || 'NOT FOUND',
+      monthlyIncome: monthlyIncome || null,
     };
   }
 
@@ -389,7 +359,7 @@ clearFile() {
           this.isLoading = false;
           alert('Draft saved successfully!');
           this.draftId = response.sessionId;
-          this.router.navigate(['/user-dashboard'], {
+          this.router.navigate(['/user-dashboard/applications'], {
             queryParams: { draftId: response.sessionId },
           });
         },

@@ -18,13 +18,15 @@ import { DraftsComponent } from './user-dashboard/drafts/drafts.component';
 import { SettingsComponent } from './user-dashboard/settings/settings.component';
 import { SupportComponent } from './user-dashboard/support/support.component';
 import { ArchiveComponent } from './bankagent-dashboard/archive/archive.component';
-import { ReportsComponent } from './bankagent-dashboard/reports/reports.component';
 import { BankagentDashboardComponent } from './bankagent-dashboard/bankagent-dashboard.component';
 import { BankagentApplicationsComponent } from './bankagent-dashboard/bankagent-applications/bankagent-applications.component';
-import { BankagentOverviewComponent } from './bankagent-dashboard/bankagent-overview/bankagent-overview.component';
 import { AdminOverviewComponent } from './admin-overview/admin-overview.component';
 import { AdminReportsComponent } from './admin-reports/admin-reports.component';
 import { AuthService } from './services/auth.service';
+import { ApplicationDetailsDialog } from './application-details-dialog/application-details-dialog.component';
+import { RejectDialogComponent } from './reject-dialog/reject-dialog.component';
+import { CustomerArchiveComponent } from './user-dashboard/customer-archive/customer-archive.component';
+import { AdminStatsComponent } from './admin-stats/admin-stats.component';
 
 
 
@@ -50,22 +52,17 @@ export const routes: Routes = [
   { path: 'user-dashboard/drafts', component: DraftsComponent },
   { path: 'user-dashboard/applications', component: ApplicationsComponent }, // Applications route
   { path: 'user-dashboard/settings', component: SettingsComponent }, // Settings route
+  { path: 'bankagent-dashboard/bankagent-applications', component: BankagentApplicationsComponent }, 
+  { path: 'bankagent-dashboard/archive', component: ArchiveComponent },
+  { path: 'application-details-dialog',component: ApplicationDetailsDialog},
+  { path: 'reject-dialog', component:RejectDialogComponent},
+  { path: 'admin-stats', component: AdminStatsComponent },
+  { path: 'user-dashboard/customer-archive', component:CustomerArchiveComponent}
+
 
 
 
 
   
-  { 
-    path: 'bankagent-dashboard', 
-    component: BankagentDashboardComponent,
-    children: [
-      { path: '', component: BankagentOverviewComponent }, 
-      { path: 'applications', component: BankagentApplicationsComponent }, 
-      { path: 'archive', component: ArchiveComponent },
-      { path: 'reports', component: ReportsComponent }, 
-
-
-    ],
-  },
 
 ];

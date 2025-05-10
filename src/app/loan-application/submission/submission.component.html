@@ -1,115 +1,238 @@
-<div class="submission-success-container">
-  <!-- Loading State -->
-  <div *ngIf="isLoading" class="loading-state">
-    <div class="spinner"></div>
-    <p>Processing your submission...</p>
+<div class="min-h-screen bg-gradient-to-br from-beige-50 to-beige-100 flex flex-col overflow-hidden">
+  <!-- Animated Background Elements -->
+  <div class="absolute inset-0 overflow-hidden">
+    <div class="absolute top-1/4 left-10 w-16 h-16 rounded-full bg-gold-300 opacity-10 animate-float-1"></div>
+    <div class="absolute top-1/3 right-20 w-24 h-24 rounded-full bg-navy-700 opacity-5 animate-float-2"></div>
+    <div class="absolute bottom-1/4 left-1/4 w-20 h-20 rounded-full bg-gold-400 opacity-10 animate-float-3"></div>
+    <div class="absolute bottom-1/3 right-1/4 w-28 h-28 rounded-full bg-navy-800 opacity-5 animate-float-4"></div>
   </div>
 
   <!-- Success Content -->
-  <div *ngIf="!isLoading" class="success-content">
-    <!-- Centered Success Icon -->
-    <div class="success-icon">
-      <img src="assets/img/submitted.png" alt="Success" />
-    </div>
+  <div *ngIf="!isLoading" class="flex-1 flex flex-col items-center justify-center px-4 py-12 sm:px-6 lg:px-8 relative z-10">
+    <!-- Animated Celebration Elements -->
+    <div class="confetti"></div>
+    <div class="confetti"></div>
+    <div class="confetti"></div>
+    <div class="confetti"></div>
+    <div class="confetti"></div>
     
-    <!-- Header -->
-    <div class="header">
-      <h1>Your Application Has Been Submitted Successfully!</h1>
-      <p>
-        Thank you for applying for a loan with us, 
-        <strong>{{ submissionData.applicantInfo.name }}</strong>.
-        Our team is reviewing your request, and you will receive an update shortly.
-      </p>
+    <!-- Floating Success Icon -->
+    <div class="relative mb-8 transform hover:scale-110 transition-transform duration-300">
+      <div class="success-petal animate-float">
+        <div class="w-32 h-32 bg-gradient-to-br from-gold-300 to-gold-500 rounded-full flex items-center justify-center shadow-xl">
+          <i class="fas fa-check text-white text-5xl animate-bounce-in"></i>
+        </div>
+        <div class="absolute -inset-4 bg-gold-400 rounded-full opacity-20 blur-md animate-pulse-slow"></div>
+        
+        <!-- Floating Petals -->
+        <div class="absolute -top-2 -right-2 w-8 h-8 bg-gold-200 rounded-full animate-float-petal-1"></div>
+        <div class="absolute -bottom-2 -left-2 w-8 h-8 bg-gold-300 rounded-full animate-float-petal-2"></div>
+        <div class="absolute -top-4 left-4 w-6 h-6 bg-beige-200 rounded-full animate-float-petal-3"></div>
+        <div class="absolute -bottom-4 right-4 w-6 h-6 bg-beige-300 rounded-full animate-float-petal-4"></div>
+      </div>
     </div>
 
-    <!-- Reference Details -->
-    <div class="reference-details">
-      <p><strong>Reference Number:</strong> {{ submissionData.referenceNumber }}</p>
-      <p><strong>Submission Date:</strong> {{ formattedDate }}</p>
-      <p>
-        <strong>Bank:</strong> 
-        {{ submissionData.loanDetails.bankName || 'DigiBank' }}
-      </p>
-      <p>
-        <strong>Loan Amount:</strong> 
-        <span *ngIf="submissionData.loanDetails.amount > 0; else noAmount">
-          {{ submissionData.loanDetails.amount | currency:'$':'symbol':'1.2-2' }}
-        </span>
-        <ng-template #noAmount>Processing...</ng-template>
-      </p>
-      <p>
-        <strong>Interest Rate:</strong> 
-        {{ submissionData.loanDetails.interestRate > 0 ? 
-           (submissionData.loanDetails.interestRate + '%') : 
-           'Processing...' }}
-      </p>
-      <p>
-        <strong>Term:</strong> 
-        {{ submissionData.loanDetails.term > 0 ? 
-           (submissionData.loanDetails.term + ' months') : 
-           'Processing...' }}
-      </p>
-      <p>
-        <strong>Monthly Payment:</strong> 
-        <span *ngIf="submissionData.loanDetails.monthlyPayment > 0; else noPayment">
-          {{ submissionData.loanDetails.monthlyPayment | currency:'$':'symbol':'1.2-2' }}
-        </span>
-        <ng-template #noPayment>Processing...</ng-template>
-      </p>
-      <p><strong>Estimated Processing Time:</strong> 48-72 hours</p>
+    <!-- Main Content Card -->
+    <div class="w-full max-w-2xl bg-white/90 backdrop-blur-sm rounded-xl shadow-2xl overflow-hidden transition-all duration-500 transform hover:scale-[1.01] hover:shadow-2xl border border-beige-200">
+      <!-- Gold Accent Header -->
+      <div class="bg-gradient-to-r from-gold-400 to-gold-500 p-6 text-center relative overflow-hidden">
+        <div class="absolute inset-0 opacity-20">
+          <div class="absolute top-0 left-10 w-16 h-16 rounded-full bg-white animate-float-5"></div>
+          <div class="absolute bottom-0 right-10 w-20 h-20 rounded-full bg-white animate-float-6"></div>
+        </div>
+        <h1 class="text-3xl font-bold text-navy-800 relative z-10" style="font-family: 'Playfair Display', serif;">
+          <i class="fas fa-party-horn mr-2 animate-wiggle"></i>
+          Application Submitted!
+          <i class="fas fa-sparkles ml-2 animate-sparkle"></i>
+        </h1>
+      </div>
+
+      <!-- Content Body -->
+      <div class="p-8 space-y-6">
+        <!-- Personalized Thank You -->
+        <div class="text-center relative">
+          <div class="absolute -top-6 left-1/2 transform -translate-x-1/2 w-12 h-12 bg-gold-100 rounded-full flex items-center justify-center">
+            <i class="fas fa-heart text-gold-500 animate-heartbeat"></i>
+          </div>
+          <p class="text-lg text-navy-700">
+            <span class="block text-2xl font-medium text-gold-600 mb-2 animate-fade-in">
+              Thank you, <span class="text-navy-800">{{ submissionData.applicantInfo.name }}!</span>
+            </span>
+            <span class="inline-block mt-2 px-3 py-1 bg-gold-100 text-gold-700 rounded-full text-sm font-medium">
+              <i class="fas fa-university mr-1"></i>
+              DigiBank appreciates you!
+            </span>
+          </p>
+        </div>
+
+        <!-- Key Information (Minimal) -->
+        <div class="bg-beige-50/70 rounded-lg p-5 border border-beige-200 relative overflow-hidden">
+          <div class="absolute -right-4 -top-4 w-16 h-16 rounded-full bg-gold-200/30"></div>
+          <div class="absolute -left-4 -bottom-4 w-20 h-20 rounded-full bg-navy-700/10"></div>
+          <div class="relative z-10">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="flex items-start space-x-3">
+                <div class="flex-shrink-0 mt-1">
+                  <div class="w-10 h-10 rounded-full bg-gold-100 flex items-center justify-center">
+                    <i class="fas fa-hashtag text-gold-600"></i>
+                  </div>
+                </div>
+                <div>
+                  <p class="text-sm font-medium text-navy-600">Reference Number</p>
+                  <p class="text-base font-semibold text-navy-800">{{ submissionData.referenceNumber }}</p>
+                </div>
+              </div>
+              <div class="flex items-start space-x-3">
+                <div class="flex-shrink-0 mt-1">
+                  <div class="w-10 h-10 rounded-full bg-gold-100 flex items-center justify-center">
+                    <i class="far fa-calendar-alt text-gold-600"></i>
+                  </div>
+                </div>
+                <div>
+                  <p class="text-sm font-medium text-navy-600">Submission Date</p>
+                  <p class="text-base font-semibold text-navy-800">{{ formattedDate }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status Indicator -->
+        <div class="relative pt-6">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-medium text-gold-600 flex items-center">
+              <i class="fas fa-spinner fa-spin mr-2"></i>
+              Application Status
+            </span>
+            <span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-gold-600 bg-gold-100 animate-pulse">
+              In Review
+            </span>
+          </div>
+          <div class="overflow-hidden h-3 mb-4 text-xs flex rounded-full bg-beige-200">
+            <div style="width:33%" class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-gradient-to-r from-gold-400 to-gold-500 relative">
+              <div class="absolute inset-0 bg-white/20 animate-shine"></div>
+            </div>
+          </div>
+          <p class="text-sm text-navy-600 text-center">
+            <i class="far fa-clock mr-1"></i>
+            Estimated processing time: <span class="font-medium">{{ submissionData.processingTime }}</span>
+          </p>
+        </div>
+
+        <!-- Next Steps -->
+        <div class="space-y-4">
+          <h3 class="text-lg font-medium text-navy-800 flex items-center justify-center">
+            <i class="fas fa-arrow-right text-gold-500 mr-2 animate-bounce-horizontal"></i>
+            What Happens Next?
+          </h3>
+          <ul class="space-y-3">
+            <li class="flex items-start space-x-3 group">
+              <div class="flex-shrink-0 mt-1">
+                <div class="w-10 h-10 rounded-full bg-gold-100 flex items-center justify-center group-hover:bg-gold-200 transition-colors">
+                  <i class="fas fa-envelope text-gold-600 group-hover:text-gold-700 transition-colors"></i>
+                </div>
+              </div>
+              <div>
+                <p class="text-sm text-navy-700">
+                  We'll email you updates about your application status
+                </p>
+                <p class="text-xs text-navy-500 mt-1">
+                  <i class="fas fa-paper-plane mr-1"></i>
+                  Check your inbox regularly
+                </p>
+              </div>
+            </li>
+            <li class="flex items-start space-x-3 group">
+              <div class="flex-shrink-0 mt-1">
+                <div class="w-10 h-10 rounded-full bg-gold-100 flex items-center justify-center group-hover:bg-gold-200 transition-colors">
+                  <i class="fas fa-file-invoice text-gold-600 group-hover:text-gold-700 transition-colors"></i>
+                </div>
+              </div>
+              <div>
+                <p class="text-sm text-navy-700">
+                  Keep your documents ready for potential verification
+                </p>
+                <p class="text-xs text-navy-500 mt-1">
+                  <i class="fas fa-folder-open mr-1"></i>
+                  Have them easily accessible
+                </p>
+              </div>
+            </li>
+            <li class="flex items-start space-x-3 group">
+              <div class="flex-shrink-0 mt-1">
+                <div class="w-10 h-10 rounded-full bg-gold-100 flex items-center justify-center group-hover:bg-gold-200 transition-colors">
+                  <i class="fas fa-headset text-gold-600 group-hover:text-gold-700 transition-colors"></i>
+                </div>
+              </div>
+              <div>
+                <p class="text-sm text-navy-700">
+                  Our team may contact you if additional information is needed
+                </p>
+                <p class="text-xs text-navy-500 mt-1">
+                  <i class="fas fa-phone-alt mr-1"></i>
+                  Please answer unknown numbers
+                </p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="px-6 py-4 bg-beige-50/70 border-t border-beige-200 flex flex-col sm:flex-row justify-center space-y-3 sm:space-y-0 sm:space-x-4">
+        <button 
+          (click)="router.navigate(['/user-dashboard/applications'])"
+          class="px-6 py-3 rounded-lg font-medium bg-gradient-to-r from-gold-400 to-gold-500 text-navy-800 hover:from-gold-500 hover:to-gold-600 transition-all shadow-md hover:shadow-lg flex items-center justify-center transform hover:scale-105 group"
+        >
+          <span class="mr-2 group-hover:animate-bounce">
+            <i class="fas fa-tachometer-alt"></i>
+          </span>
+          View Applications
+        </button>
+        <button 
+          (click)="router.navigate(['/'])"
+          class="px-6 py-3 rounded-lg font-medium border border-gold-400 text-gold-600 hover:bg-gold-50 transition-colors flex items-center justify-center transform hover:scale-105 group"
+        >
+          <span class="mr-2 group-hover:animate-wiggle">
+            <i class="fas fa-home"></i>
+          </span>
+          Return Home
+        </button>
+      </div>
     </div>
 
-    <!-- Applicant Information (New Section) -->
-    <div class="applicant-info" *ngIf="submissionData.applicantInfo.name !== 'Valued Customer'">
-      <h2>Applicant Information:</h2>
-      <p><strong>Name:</strong> {{ submissionData.applicantInfo.name }}</p>
-      <p *ngIf="submissionData.applicantInfo.dob">
-        <strong>Date of Birth:</strong> {{ formattedDob }}
-      </p>
-      <p *ngIf="submissionData.applicantInfo.nationalId">
-        <strong>National ID:</strong> {{ submissionData.applicantInfo.nationalId }}
-      </p>
-      <p *ngIf="submissionData.applicantInfo.address">
-        <strong>Address:</strong> {{ submissionData.applicantInfo.address }}
-      </p>
-      <p *ngIf="submissionData.applicantInfo.employment.jobTitle">
-        <strong>Occupation:</strong> 
-        {{ submissionData.applicantInfo.employment.jobTitle }}
-        <span *ngIf="submissionData.applicantInfo.employment.company">
-          at {{ submissionData.applicantInfo.employment.company }}
-        </span>
+    <!-- Bank Assurance -->
+    <div class="mt-8 text-center max-w-lg mx-auto bg-white/70 backdrop-blur-sm px-6 py-3 rounded-full shadow-sm">
+      <p class="text-sm text-navy-600">
+        <i class="fas fa-shield-alt text-gold-500 mr-1 animate-pulse"></i>
+        Your information is secured with DigiBank's 256-bit encryption
       </p>
     </div>
+  </div>
 
-    <!-- Next Steps -->
-    <div class="next-steps">
-      <h2>Next Steps:</h2>
-      <ul>
-        <li>
-          <img src="assets/img/notif.png" alt="Notify" class="step-icon">
-          We'll notify you via email once your application has been reviewed.
-        </li>
-        <li>
-          <img src="assets/img/track.png" alt="Dashboard" class="step-icon">
-          Track your application status in your dashboard.
-        </li>
-        <li>
-          <img src="assets/img/docs.png" alt="Documents" class="step-icon">
-          Keep your documents ready for verification.
-        </li>
-      </ul>
-    </div>
-
-    <!-- Actions Container -->
-    <div class="actions-container">
-      <button class="btn-dashboard" (click)="goToDashboard()">
-        <img src="assets/img/dashboard-icon.png" alt="Dashboard" class="button-icon">
-        Go to Dashboard
-      </button>
-      <button class="btn-download">
-        <img src="assets/img/download-icon.png" alt="Download" class="button-icon">
-        Download Summary
-      </button>
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="flex-1 flex items-center justify-center relative z-10">
+    <div class="text-center space-y-6 bg-white/90 backdrop-blur-sm p-8 rounded-xl shadow-lg border border-beige-200">
+      <div class="relative inline-block">
+        <div class="w-16 h-16 border-4 border-gold-400 border-t-transparent rounded-full animate-spin"></div>
+        <div class="absolute inset-0 flex items-center justify-center">
+          <i class="fas fa-university text-gold-500 text-xl animate-pulse"></i>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-lg font-medium text-navy-800">Processing your application</h3>
+        <p class="text-navy-600 mt-1 flex items-center justify-center">
+          <span class="inline-block mr-2 animate-bounce">
+            <i class="fas fa-cog"></i>
+          </span>
+          This will just take a moment...
+        </p>
+      </div>
+      <div class="pt-4">
+        <div class="h-2 w-full bg-beige-200 rounded-full overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-gold-300 to-gold-500 rounded-full animate-progress"></div>
+        </div>
+      </div>
     </div>
   </div>
 </div>

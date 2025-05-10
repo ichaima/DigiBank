@@ -92,7 +92,7 @@ export class SubmissionComponent implements OnInit {
   showSuccess = false;
 
   constructor(
-    private router: Router,
+    public router: Router,
     private loanAppService: LoanApplicationService,
     private datePipe: DatePipe
   ) {}

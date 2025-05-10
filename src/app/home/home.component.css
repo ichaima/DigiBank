@@ -29,3 +29,48 @@ body {
 h1, h2, h3, .logo {
   font-family: 'Playfair Display', serif;
 }
+.status-badge {
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  text-transform: capitalize;
+}
+
+.status-badge.pending {
+  background-color: #fef3c7;
+  color: #d97706;
+}
+
+.status-badge.resolved {
+  background-color: #d1fae5;
+  color: #10b981;
+}
+
+.btn-view {
+  padding: 6px 12px;
+  background-color: #D4AF37;
+  color: #1E3A8A;
+  border-radius: 6px;
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.btn-view:hover {
+  background-color: #F1CF65;
+}
+/* Floating animation for gold orbs */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-20px); }
+}
+.animate-float { animation: float 8s ease-in-out infinite; }
+.animate-float-delay { animation: float 8s ease-in-out 2s infinite; }
+
+/* Glow effect for CTA hover */
+.hover\:shadow-gold-lg:hover { 
+  box-shadow: 0 10px 25px -5px rgba(245, 200, 100, 0.4); 
+}
+/* Gentle pulse on hover */
+.group:hover .text-gold-400 { 
+  animation: pulse 1.5s infinite; 
+}

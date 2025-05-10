@@ -32,9 +32,17 @@ export class AuthService {
     private router: Router
   ) {
     const storedUser = localStorage.getItem('currentUser');
-    this.currentUserSubject = new BehaviorSubject<any>(
-      storedUser ? JSON.parse(storedUser) : null
-    );
+    const parsedUser = storedUser ? JSON.parse(storedUser) : null;
+    
+    // Initialize roles if they don't exist
+    if (parsedUser && !parsedUser.roles) {
+      parsedUser.roles = [];
+    }
+    if (parsedUser && typeof parsedUser.isBankAgent === 'undefined') {
+      parsedUser.isBankAgent = parsedUser.roles?.includes('bank_agent') || false;
+    }
+    
+    this.currentUserSubject = new BehaviorSubject<any>(parsedUser);
     this.currentUser = this.currentUserSubject.asObservable();
     
     // Auto renew token if authenticated
@@ -47,25 +55,61 @@ export class AuthService {
     return this.currentUserSubject.value;
   }
 
+  isBankAgent(): boolean {
+    const currentUser = this.currentUserValue;
+    if (!currentUser) return false;
+    
+    // Check both ways for robustness
+    return currentUser.roles?.includes('bank_agent') || 
+          currentUser.isBankAgent === true;
+  }
+
+  getUserRoles(): string[] {
+    const currentUser = this.currentUserValue;
+    return currentUser?.roles || [];
+  }
+
+  hasRole(role: string): boolean {
+    return this.getUserRoles().includes(role);
+  }
+
+  hasAnyRole(roles: string[]): boolean {
+    const userRoles = this.getUserRoles();
+    return roles.some(role => userRoles.includes(role));
+  }
+
+  isRegularUser(): boolean {
+    return this.isAuthenticated() && !this.isBankAgent();
+  }
+
+  redirectBasedOnRole(): void {
+    if (!this.isAuthenticated()) {
+      this.router.navigate(['/login']);
+      return;
+    }
+
+    if (this.isBankAgent()) {
+      this.router.navigate(['/agent-dashboard']);
+    } else {
+      this.router.navigate(['/user-dashboard']);
+    }
+  }
+
   login(username: string, password: string): Observable<any> {
-    // Prevent concurrent login attempts
     if (this.loginAttemptInProgress) {
       return throwError(() => new Error('Login already in progress'));
     }
     
     this.loginAttemptInProgress = true;
     
-    // Create a clean login payload without any potentially corrupted data
     const payload: any = {
       username,
       password
     };
     
-    // Handle temporary session ID more carefully
     try {
       const tempSessionId = sessionStorage.getItem('tempSessionId');
       if (tempSessionId && tempSessionId.trim() !== '') {
-        // Validate that it's a properly formatted ID (e.g., a UUID or numeric string)
         if (/^[a-zA-Z0-9-]+$/.test(tempSessionId)) {
           payload.tempSessionId = tempSessionId;
         } else {
@@ -74,19 +118,23 @@ export class AuthService {
       }
     } catch (e) {
       console.error('Error processing tempSessionId:', e);
-      // Continue login without the tempSessionId
     }
-
-    console.log('Login payload:', { ...payload, password: '******' });
 
     return this.http.post<any>(`${this.apiUrl}/auth/login`, payload, {
       headers: new HttpHeaders({ 'Content-Type': 'application/json' })
     }).pipe(
       switchMap((response) => {
-        console.log('Login response:', response);
         if (response && response.data) {
           const userData = response.data;
-          // Store all necessary data
+          
+          // Ensure roles are properly initialized
+          if (!userData.roles) {
+            userData.roles = [];
+          }
+          if (typeof userData.isBankAgent === 'undefined') {
+            userData.isBankAgent = userData.roles.includes('bank_agent');
+          }
+          
           localStorage.setItem('currentUser', JSON.stringify(userData));
           localStorage.setItem('access_token', userData.access_token);
           localStorage.setItem('refresh_token', userData.refresh_token);
@@ -106,9 +154,7 @@ export class AuthService {
         this.loginAttemptInProgress = false;
         console.error('Login failed:', error);
         
-        // Check if this is a server error
         if (error.status === 500) {
-          // Provide a more informative error
           const enhancedError = {
             ...error,
             message: 'Server error occurred during login. Please try again or contact support.',
@@ -139,12 +185,10 @@ export class AuthService {
       const decoded: any = jwtDecode(token);
       const expirationDuration = (decoded.exp * 1000) - Date.now();
       
-      // Clear existing timer if any
       if (this.tokenExpirationTimer) {
         clearTimeout(this.tokenExpirationTimer);
       }
       
-      // Set new timer (30 seconds before expiration)
       if (expirationDuration > 0) {
         this.tokenExpirationTimer = setTimeout(() => {
           this.attemptTokenRefresh().subscribe();
@@ -205,7 +249,6 @@ export class AuthService {
   }
 
   logout(redirect: boolean = true): void {
-    console.log('Logging out, redirect:', redirect);
     localStorage.removeItem('currentUser');
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
@@ -225,11 +268,9 @@ export class AuthService {
   isAuthenticated(redirect: boolean = false): boolean {
     const token = this.getToken();
     if (!token || this.isTokenExpired(token)) {
-      console.log('No token or token expired, clearing session, redirect:', redirect);
-      this.logout(redirect); // Pass redirect flag
+      this.logout(redirect);
       return false;
     }
-    console.log('Token valid, user authenticated');
     return true;
   }
 
@@ -240,8 +281,7 @@ export class AuthService {
   getUserId(): string | null {
     const token = this.getToken();
     if (!token || this.isTokenExpired(token)) {
-      console.log('No token or token expired in getUserId, clearing session');
-      this.logout(false); // Don't redirect
+      this.logout(false);
       return null;
     }
     const user = localStorage.getItem('currentUser');
@@ -253,12 +293,12 @@ export class AuthService {
     }
     const userId = localStorage.getItem('userId');
     if (!userId) {
-      console.error('No userId found despite valid token');
-      this.logout(false); // Don't redirect
+      this.logout(false);
       return null;
     }
     return userId;
   }
+
   attemptTokenRefresh(): Observable<any> {
     const refreshToken = localStorage.getItem('refresh_token');
     if (!refreshToken) {
@@ -272,9 +312,23 @@ export class AuthService {
     ).pipe(
       tap((response: any) => {
         if (response && response.data && response.data.access_token) {
+          // Preserve existing user data including roles
+          const currentUser = this.currentUserValue || {};
+          
           // Update stored tokens
           localStorage.setItem('access_token', response.data.access_token);
           localStorage.setItem('refresh_token', response.data.refresh_token);
+          
+          // Merge with existing user data
+          const updatedUser = {
+            ...currentUser,
+            access_token: response.data.access_token,
+            refresh_token: response.data.refresh_token,
+            expires_in: response.data.expires_in
+          };
+          
+          localStorage.setItem('currentUser', JSON.stringify(updatedUser));
+          this.currentUserSubject.next(updatedUser);
           
           // Update timer with new token
           this.setTokenTimer(response.data.access_token);

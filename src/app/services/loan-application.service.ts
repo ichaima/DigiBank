@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, of, throwError, interval, Subscription } from 'rxjs';
 import { catchError, map, retry, switchMap, tap, timeout } from 'rxjs/operators';
 import { AuthService } from './auth.service';
 import { debounceTime } from 'rxjs/operators';
@@ -27,6 +27,24 @@ interface SaveTempContextResponse {
   message: string;
   tempSessionId: string;
 }
+interface LoanApplication {
+  applicationId: number;
+  status: string;
+  submissionDate: string;
+  loanAmount: number;
+  interestRate: number;
+  monthlyPayment: number;
+  repaymentPeriod: number;
+  totalRepayment: number;
+  bankName: string;
+  rejectionReason?: string;
+  contractDocumentUrl?: string;
+  processedAt?: string;
+  personalInfo?: any;
+  employmentInfo?: any;
+  financialInfo?: any;
+  stepData?: any;
+}
 
 @Injectable({ providedIn: 'root' })
 export class LoanApplicationService {
@@ -36,6 +54,7 @@ export class LoanApplicationService {
   public readonly tempContextKey = 'loanContext';
   readonly redirectFromOfferKey = 'redirectFromLoanOffer';
   private transferInProgress = false;
+  private pollingSubscription: Subscription | null = null;
   public getApiBaseUrl(): string {
     return this.apiBaseUrl;
   }
@@ -49,6 +68,7 @@ export class LoanApplicationService {
     step1?: any;
     step2?: any;
     step3?: any;
+    submissions?: LoanApplication[];
   }>({});
 
   constructor(
@@ -680,6 +700,26 @@ export class LoanApplicationService {
       );
   }
 
+    uploadSignedContract(file: File, applicationId: number): Observable<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('docType', 'signedContract');
+    formData.append('applicationId', applicationId.toString());
+    console.log(`Uploading signed contract for application ${applicationId}:`, file.name);
+    return this.http
+      .post(`${this.apiBaseUrl}/upload-doc`, formData, {
+        headers: new HttpHeaders({ Authorization: `Bearer ${this.authService.getToken()}` }),
+      })
+      .pipe(
+        tap((response: any) => {
+          console.log(`Signed contract uploaded:`, response);
+          // Clear any temporary storage to prevent stale data
+          this.clearTemporaryStorage();
+        }),
+        catchError(this.handleError)
+      );
+  }
+
   getDrafts(): Observable<Draft[]> {
     console.log('Fetching drafts for user:', this.currentUserId);
     return this.http
@@ -895,14 +935,112 @@ export class LoanApplicationService {
       .pipe(catchError(this.handleError));
   }
 
-  getAllSubmissions(): Observable<any> {
+  getAllSubmissions(): Observable<LoanApplication[]> {
     console.log('Fetching all submissions for user:', this.currentUserId);
-    return this.http.get(`${this.apiBaseUrl}/all-submissions`, {
+    return this.http.get<{ status: string; data: LoanApplication[] }>(`${this.apiBaseUrl}/all-submissions`, {
       headers: this.getAuthHeaders(),
     }).pipe(
+      map(response => response.data || []),
       catchError(this.handleError)
     );
   }
+
+    // New methods for bank agent
+    getSubmittedApplications(): Observable<any[]> {
+      console.log('Fetching submitted applications for agent');
+      return this.http
+        .get<{ status: string; data: any[] }>(`${this.apiBaseUrl}/agent/submitted`, {
+          headers: this.getAuthHeaders(),
+        })
+        .pipe(
+          map(response => response.data || []),
+          catchError(err => {
+            console.error('Error fetching submitted applications:', err);
+            return of([]);
+          })
+        );
+    }
+  
+    approveApplication(applicationId: number): Observable<any> {
+      console.log(`Approving application: ${applicationId}`);
+      return this.http
+        .post(`${this.apiBaseUrl}/agent/${applicationId}/approve`, {}, {
+          headers: this.getAuthHeaders(),
+        })
+        .pipe(
+          catchError(this.handleError)
+        );
+    }
+  
+    rejectApplication(applicationId: number, reason: string): Observable<any> {
+      console.log(`Rejecting application: ${applicationId}`);
+      return this.http
+        .post(`${this.apiBaseUrl}/agent/${applicationId}/reject`, { reason }, {
+          headers: this.getAuthHeaders(),
+        })
+        .pipe(
+          catchError(this.handleError)
+        );
+    }
+  getDocument(filename: string): Observable<Blob> {
+    console.log(`Fetching document: ${filename}`);
+    return this.http.get(`${this.apiBaseUrl}/documents/${filename}`, {
+      headers: new HttpHeaders({ Authorization: `Bearer ${this.authService.getToken()}` }),
+      responseType: 'blob'
+    }).pipe(
+      catchError(err => {
+        console.error('Error fetching document:', err);
+        return throwError(() => new Error('Failed to fetch document'));
+      })
+    );
+  }
+  
+    getArchivedApplications(): Observable<any> {
+    return this.http.get(`${this.apiBaseUrl}/agent/archive`);
+  }
+
+  getCustomerArchivedApplications(): Observable<any> {
+    return this.http.get(`${this.apiBaseUrl}/archive`).pipe(
+      catchError(err => {
+        console.error('Error fetching customer archived applications:', err);
+        return throwError(() => new Error('Failed to fetch customer archived applications'));
+      })
+    );
+  }
+  startPolling(): void {
+    if (this.pollingSubscription) {
+      console.log('Polling already active');
+      return;
+    }
+
+    this.pollingSubscription = interval(30000) // Poll every 30 seconds
+      .pipe(
+        switchMap(() => this.getAllSubmissions()),
+        catchError(err => {
+          console.error('Polling error:', err);
+          return of([]);
+        })
+      )
+      .subscribe(submissions => {
+        console.log('Polling fetched submissions:', submissions);
+        const current = this._applicationData.value;
+        this._applicationData.next({
+          ...current,
+          submissions // Store submissions in applicationData
+        });
+      });
+  }
+
+  stopPolling(): void {
+    if (this.pollingSubscription) {
+      this.pollingSubscription.unsubscribe();
+      this.pollingSubscription = null;
+      console.log('Polling stopped');
+    }
+  }
+
+
+  
 
   get applicationData$(): Observable<any> {
     return this._applicationData.asObservable();

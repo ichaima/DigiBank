@@ -1,0 +1,59 @@
+.container {
+    max-width: 1200px;
+  }
+  
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  
+  th, td {
+    text-align: left;
+    font-size: 0.9rem;
+  }
+  
+  th {
+    font-weight: 600;
+  }
+  
+  @media (max-width: 640px) {
+    table, thead, tbody, th, td, tr {
+      display: block;
+    }
+    
+    thead tr {
+      position: absolute;
+      top: -9999px;
+      left: -9999px;
+    }
+    
+    tr {
+      margin-bottom: 1rem;
+      border: 1px solid #e5e7eb;
+      border-radius: 0.5rem;
+    }
+    
+    td {
+      border: none;
+      position: relative;
+      padding-left: 50%;
+      min-height: 2rem;
+    }
+    
+    td:before {
+      position: absolute;
+      left: 1rem;
+      width: 45%;
+      padding-right: 0.5rem;
+      font-weight: 600;
+      content: attr(data-label);
+    }
+    
+    td:nth-child(1):before { content: "Application ID"; }
+    td:nth-child(2):before { content: "Status"; }
+    td:nth-child(3):before { content: "Loan Amount"; }
+    td:nth-child(4):before { content: "Bank Name"; }
+    td:nth-child(5):before { content: "Submission Date"; }
+    td:nth-child(6):before { content: "Rejection Reason"; }
+    td:nth-child(7):before { content: "Contract"; }
+  }

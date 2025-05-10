@@ -1,0 +1,37 @@
+:host {
+    display: block;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  
+  .mat-dialog-content {
+    padding: 0;
+  }
+
+  /* Ensure images are responsive and styled consistently */
+img {
+  border: 1px solid #e5e7eb; /* Matches beige-200 */
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Adjust card padding for balance */
+.border-beige-200 {
+  background-color: #f5f5f5; /* Matches bg-beige-50 */
+}
+
+/* Ensure buttons align properly */
+.flex.space-x-2 {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+@keyframes checkmark {
+  0% { transform: scale(0); opacity: 0; }
+  50% { transform: scale(1.2); opacity: 0.7; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes countup {
+  0% { transform: translateY(10px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.animate-checkmark { animation: checkmark 0.5s ease-in-out; }
+.animate-countup { animation: countup 0.5s ease-in-out; }

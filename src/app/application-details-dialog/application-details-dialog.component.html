@@ -1,0 +1,427 @@
+<!-- Expected data.documents structure: { safeUrl: string, originalName: string, type: string, isVerified: boolean, loadError: boolean }[] -->
+<div class="bg-white rounded-2xl shadow-lg border border-beige-200 p-8 max-w-6xl mx-auto flex flex-col lg:flex-row gap-8 {{ isDarkMode ? 'bg-navy-900 text-beige-100' : 'bg-white text-navy-800' }}">
+  <!-- Main Content -->
+  <div class="w-full lg:w-2/3">
+    <!-- Sticky Header -->
+    <div class="sticky top-0 bg-white p-4 border-b border-beige-200 z-10 {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-white border-beige-200' }}">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <h2 class="text-2xl md:text-3xl font-bold" style="font-family: 'Playfair Display', serif;">
+          Application #{{ data?.applicationId }} - <span class="text-gold-400">{{ data?.userName }}</span>
+        </h2>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button (click)="toggleDarkMode()" class="p-2 rounded-full {{ isDarkMode ? 'bg-navy-700 hover:bg-navy-600' : 'bg-beige-100 hover:bg-beige-200' }} transition-all" [attr.aria-label]="'Toggle dark mode'">
+            <i class="fas {{ isDarkMode ? 'fa-sun' : 'fa-moon' }} text-gold-400"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Group -->
+    <mat-tab-group mat-align-tabs="start" class="mt-6" animationDuration="500ms" [ngClass]="isDarkMode ? 'dark-tabs' : ''">
+      <!-- Overview Tab -->
+      <mat-tab label="Overview">
+        <ng-container *ngIf="data; else noDataTemplate">
+          <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all transform hover:scale-105 detail-card">
+              <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Application ID</h4>
+              <p class="text-lg font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">#{{ data.applicationId }}</p>
+            </div>
+            <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all transform hover:scale-105 detail-card">
+              <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Status</h4>
+              <p class="text-lg font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.status }}</p>
+            </div>
+            <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all transform hover:scale-105 detail-card">
+              <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Loan Amount</h4>
+              <p class="text-lg font-semibold text-gold-500">{{ data.loanAmount | currency:'USD':'symbol':'1.2-2' }}</p>
+            </div>
+            <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all transform hover:scale-105 detail-card">
+              <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Submitted On</h4>
+              <p class="text-lg font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.submissionDate | date:'mediumDate' }}</p>
+            </div>
+          </div>
+        </ng-container>
+      </mat-tab>
+
+      <!-- Applicant Info Tab -->
+      <mat-tab label="Applicant Info">
+        <ng-container *ngIf="data; else noDataTemplate">
+          <div class="p-6">
+            <h3 class="text-xl font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }} mb-4" style="font-family: 'Playfair Display', serif;">Personal Information</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Full Name</h4>
+                <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.personalInfo?.fullName || 'Not provided' }}</p>
+              </div>
+              <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">National ID</h4>
+                <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.personalInfo?.nationalId || 'Not provided' }}</p>
+              </div>
+              <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}" data-motif="Date of Birth">Date of Birth</h4>
+                <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ formattedDOB }}</p>
+              </div>
+              <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Marital Status</h4>
+                <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.personalInfo?.maritalStatus || 'Not provided' }}</p>
+              </div>
+              <div class="md:col-span-2 p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Address</h4>
+                <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.personalInfo?.address || 'Not provided' }}</p>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </mat-tab>
+
+      <!-- Financials Tab -->
+      <mat-tab label="Financials">
+        <ng-container *ngIf="data; else noDataTemplate">
+          <div class="p-6 mb-6">
+            <h3 class="text-xl font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }} mb-4" style="font-family: 'Playfair Display', serif;">Loan Details</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Loan Amount</h4>
+                <p class="text-lg font-medium text-gold-500">{{ data.loanAmount | currency:'USD':'symbol':'1.2-2' }}</p>
+              </div>
+              <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Interest Rate</h4>
+                <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.interestRate }}%</p>
+              </div>
+              <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Monthly Payment</h4>
+                <p class="text-lg font-medium text-gold-500">{{ data.monthlyPayment | currency:'USD':'symbol':'1.2-2' }}</p>
+              </div>
+              <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Repayment Period</h4>
+                <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.repaymentPeriod }} months</p>
+              </div>
+              <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Total Repayment</h4>
+                <p class="text-lg font-medium text-gold-500">{{ data.totalRepayment | currency:'USD':'symbol':'1.2-2' }}</p>
+              </div>
+              <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                <h4 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Purpose</h4>
+                <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ getPurposeDisplayName(data.loanSimulation?.purchasePurpose) || 'Not specified' }}</p>
+              </div>
+            </div>
+          </div>
+          <div class="p-6">
+            <h3 class="text-xl font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }} mb-4" style="font-family: 'Playfair Display', serif;">Employment & Financial Details</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="space-y-6">
+                <h4 class="text-lg font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">Employment</h4>
+                <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                  <h5 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Employment Status</h5>
+                  <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.employmentInfo?.employmentStatus || 'Not provided' }}</p>
+                </div>
+                <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                  <h5 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Employer</h5>
+                  <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.employmentInfo?.companyName || 'Not provided' }}</p>
+                </div>
+                <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                  <h5 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Job Title</h5>
+                  <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.employmentInfo?.jobTitle || 'Not provided' }}</p>
+                </div>
+                <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                  <h5 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Monthly Income</h5>
+                  <p class="text-lg font-medium text-gold-500">{{ formattedIncome }}</p>
+                </div>
+                <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                  <h5 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Years in Job</h5>
+                  <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.employmentInfo?.yearsInJob || 'Not provided' }}</p>
+                </div>
+                <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                  <h5 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Other Income</h5>
+                  <p class="text-lg font-medium text-gold-500" *ngIf="data.employmentInfo?.otherIncome !== null && data.employmentInfo?.otherIncome !== '' && data.employmentInfo?.otherIncome !== undefined; else notProvided">
+                    {{ data.employmentInfo.otherIncome | currency:'USD':'symbol':'1.2-2' }}
+                  </p>
+                  <ng-template #notProvided>
+                    <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">Not provided</p>
+                  </ng-template>
+                </div>
+              </div>
+              <div class="space-y-6">
+                <h4 class="text-lg font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">Financial</h4>
+                <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                  <h5 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Primary Bank</h5>
+                  <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.financialInfo?.primaryBank || 'Not provided' }}</p>
+                </div>
+                <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                  <h5 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Bank Account</h5>
+                  <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.financialInfo?.bankAccount || 'Not provided' }}</p>
+                </div>
+                <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                  <h5 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Monthly Expenses</h5>
+                  <p class="text-lg font-medium text-gold-500">{{ formattedExpenses }}</p>
+                </div>
+                <div class="p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+                  <h5 class="text-sm text-slate-600 {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Existing Loans</h5>
+                  <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ data.financialInfo?.existingLoans === 'yes' ? 'Yes' : 'No' }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </mat-tab>
+
+      <!-- Documents Tab -->
+      <mat-tab label="Documents">
+        <div class="p-6">
+          <ng-container *ngIf="data; else noDataTemplate">
+            <h3 class="text-xl font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }} mb-4" style="font-family: 'Playfair Display', serif;">Supporting Documents</h3>
+            <ng-container *ngIf="data.documents && data.documents.length > 0; else noDocumentsTemplate">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div *ngFor="let document of data.documents" 
+                     class="rounded-lg p-4 transition-all duration-300 {{ document.isVerified ? 'bg-gold-50 border-gold-200' : 'bg-beige-50 border-beige-200' }} border hover:shadow-lg doc-card {{ isDarkMode ? 'bg-navy-800 border-navy-600' : '' }} group">
+                  <div class="flex flex-col">
+                    <div class="mb-4">
+                      <div *ngIf="document.safeUrl && !document.loadError; else noPreviewTemplate">
+                        <img [src]="document.safeUrl" alt="{{ document.originalName }}" class="max-w-full h-auto rounded-lg transform group-hover:scale-105 transition-transform duration-300" style="max-height: 200px; object-fit: contain;">
+                        <div *ngIf="document.isVerified" class="absolute inset-0 flex items-center justify-center">
+                          <i class="fas fa-check-circle text-4xl text-gold-400 animate-checkmark"></i>
+                        </div>
+                      </div>
+                      <ng-template #noPreviewTemplate>
+                        <div class="w-16 h-16 rounded-lg {{ isDarkMode ? 'bg-navy-700' : 'bg-beige-100' }} flex items-center justify-center text-gold-400">
+                          <i *ngIf="document.type.includes('pdf')" class="fas fa-file-pdf text-2xl"></i>
+                          <i *ngIf="!document.type.includes('pdf')" class="fas fa-file-image text-2xl"></i>
+                        </div>
+                        <p *ngIf="document.loadError" class="text-sm text-red-500 mt-2">Failed to load preview</p>
+                      </ng-template>
+                    </div>
+                    <div>
+                      <h4 class="text-sm font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }} truncate">{{ document.type || 'Document' }}</h4>
+                      <p class="text-sm {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }} truncate">{{ document.originalName || 'Unnamed file' }}</p>
+                      <div class="mt-2 flex space-x-2">
+                        <div class="relative group/tooltip">
+                          <button (click)="viewDocument(document)"
+                                  class="text-xs px-4 py-2 bg-gold-400 text-navy-800 rounded-lg hover:bg-gold-500 transition-all flex items-center transform hover:scale-105" [attr.aria-label]="'View full document'">
+                            <i class="fas fa-external-link-alt mr-1"></i> View Full
+                          </button>
+                          <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">View document in new tab</span>
+                        </div>
+                        <div class="relative group/tooltip">
+                          <button (click)="markDocumentVerified(document)"
+                                  [disabled]="document.isVerified"
+                                  class="text-xs px-4 py-2 {{ document.isVerified ? 'bg-green-500 text-white' : isDarkMode ? 'bg-navy-700 text-beige-100 hover:bg-navy-600' : 'bg-beige-200 text-navy-800 hover:bg-beige-300' }} rounded-lg transition-all flex items-center transform hover:scale-105" [attr.aria-label]="document.isVerified ? 'Document verified' : 'Verify document'">
+                            <i class="fas fa-check mr-1"></i> {{ document.isVerified ? 'Verified' : 'Verify' }}
+                          </button>
+                          <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">{{ document.isVerified ? 'Document verified' : 'Mark as verified' }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+            <ng-template #noDocumentsTemplate>
+              <div class="text-center py-10">
+                <div class="mx-auto w-16 h-16 rounded-full {{ isDarkMode ? 'bg-navy-700' : 'bg-beige-100' }} flex items-center justify-center text-gold-400 mb-4">
+                  <i class="fas fa-folder-open text-2xl"></i>
+                </div>
+                <h4 class="text-lg font-medium {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }} mb-1">No documents uploaded</h4>
+              </div>
+            </ng-template>
+          </ng-container>
+        </div>
+      </mat-tab>
+
+      <!-- Decision Support Tab -->
+      <mat-tab label="Decision Support">
+        <ng-container *ngIf="data; else noDataTemplate">
+          <!-- Risk Assessment -->
+          <div class="p-6 mb-6">
+            <h3 class="text-xl font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }} mb-4" style="font-family: 'Playfair Display', serif;">Risk Assessment</h3>
+            <div class="flex items-center space-x-6">
+              <div class="relative w-24 h-24">
+                <svg class="w-full h-full" viewBox="0 0 36 36">
+                  <path class="{{ isDarkMode ? 'text-navy-600' : 'text-beige-200' }}" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="2"/>
+                  <path class="{{ riskLevel === 'Low' ? 'text-green-500' : riskLevel === 'Medium' ? 'text-yellow-500' : 'text-red-500' }}" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="2" [attr.stroke-dasharray]="riskScore + ', 100'"/>
+                </svg>
+                <div class="absolute inset-0 flex items-center justify-center text-lg font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ riskScore }}%</div>
+              </div>
+              <div>
+                <p class="text-lg font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">{{ riskLevel }} Risk</p>
+                <p class="text-sm {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">{{ riskDescription }}</p>
+                <p class="text-sm font-medium text-gold-500 mt-2">Recommendation: {{ decisionRecommendation }}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Key Metrics -->
+          <div class="p-6 mb-6">
+            <h3 class="text-xl font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }} mb-4" style="font-family: 'Playfair Display', serif;">Key Metrics</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div class="relative group/tooltip text-center p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all animate-countup detail-card">
+                <p class="text-sm {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Debt-to-Income Ratio</p>
+                <p class="text-lg font-medium {{ dti > 40 ? 'text-red-500' : dti > 20 ? 'text-yellow-500' : 'text-green-500' }}">{{ dti | number:'1.1-1' }}%</p>
+                <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">Percentage of income used for debt payments</span>
+              </div>
+              <div class="relative group/tooltip text-center p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all animate-countup detail-card">
+                <p class="text-sm {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Repayment Feasibility</p>
+                <p class="text-lg font-medium {{ repaymentFeasibility < 50 ? 'text-red-500' : repaymentFeasibility < 80 ? 'text-yellow-500' : 'text-green-500' }}">{{ repaymentFeasibility }}%</p>
+                <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">Likelihood of successful repayment</span>
+              </div>
+              <div class="relative group/tooltip text-center p-4 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all animate-countup detail-card">
+                <p class="text-sm {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Document Verification</p>
+                <p class="text-lg font-medium {{ verificationScore < 50 ? 'text-red-500' : verificationScore < 80 ? 'text-yellow-500' : 'text-green-500' }}">{{ verificationScore }}%</p>
+                <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">Percentage of documents verified</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Income Allocation Chart -->
+          <div class="p-6 mb-6">
+            <h3 class="text-xl font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }} mb-4" style="font-family: 'Playfair Display', serif;">Income Allocation</h3>
+            <div class="max-w-md mx-auto chart-container">
+              <canvas #pieChart></canvas>
+            </div>
+          </div>
+
+          <!-- Risk Factors Chart -->
+          <div class="p-6 mb-6">
+            <h3 class="text-xl font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }} mb-4" style="font-family: 'Playfair Display', serif;">Risk Factors</h3>
+            <div class="max-w-md mx-auto chart-container">
+              <canvas #barChart></canvas>
+            </div>
+          </div>
+
+          <!-- Repayment Timeline -->
+          <div class="p-6 mb-6">
+            <h3 class="text-xl font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }} mb-4" style="font-family: 'Playfair Display', serif;">Repayment Timeline</h3>
+            <div class="max-w-lg mx-auto chart-container">
+              <canvas #lineChart></canvas>
+            </div>
+          </div>
+        </ng-container>
+      </mat-tab>
+    </mat-tab-group>
+  </div>
+
+  <!-- Summary Sidebar -->
+  <div class="w-full lg:w-1/3">
+    <div class="sticky top-20">
+      <div class="p-6 rounded-lg {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-beige-50 border-beige-200' }} border hover:bg-beige-100 transition-all detail-card">
+        <h3 class="text-xl font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }} mb-4" style="font-family: 'Playfair Display', serif;">Decision Summary</h3>
+        <div class="space-y-4">
+          <div class="relative group/tooltip">
+            <p class="text-sm {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Approval Likelihood</p>
+            <p class="text-lg font-medium {{ repaymentFeasibility < 50 ? 'text-red-500' : repaymentFeasibility < 80 ? 'text-yellow-500' : 'text-green-500' }}">{{ repaymentFeasibility }}%</p>
+            <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">Likelihood of application approval</span>
+          </div>
+          <div class="relative group/tooltip">
+            <p class="text-sm {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Risk Level</p>
+            <p class="text-lg font-medium {{ riskLevel === 'Low' ? 'text-green-500' : riskLevel === 'Medium' ? 'text-yellow-500' : 'text-red-500' }}">{{ riskLevel }} ({{ riskScore }}%)</p>
+            <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">Assessed risk of default</span>
+          </div>
+          <div class="relative group/tooltip">
+            <p class="text-sm {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Document Verification</p>
+            <p class="text-lg font-medium {{ verificationScore < 50 ? 'text-red-500' : verificationScore < 80 ? 'text-yellow-500' : 'text-green-500' }}">{{ verificationScore }}%</p>
+            <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">Percentage of documents verified</span>
+          </div>
+          <div>
+            <p class="text-sm {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Recommendation</p>
+            <p class="text-base font-medium text-gold-500">{{ decisionRecommendation || 'Review required' }}</p>
+          </div>
+          <div>
+            <p class="text-sm {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Application Context</p>
+            <p class="text-base font-medium {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }}">
+              {{ data?.userName || 'Applicant' }} applied for {{ getPurposeDisplayName(data?.loanSimulation?.purchasePurpose) || 'unspecified purpose' }}.
+            </p>
+          </div>
+        </div>
+      </div>
+      <!-- Approve/Reject Buttons -->
+      <div class="flex justify-center gap-4 mt-4">
+        <div class="relative group/tooltip w-full sm:w-auto">
+          <button (click)="closeDialog({ action: 'reject' })"
+                  class="w-full sm:w-auto px-6 py-3 text-sm rounded-xl bg-gradient-to-r from-red-500 to-red-700 text-white hover:from-red-600 hover:to-red-800 transition-all flex items-center justify-center shadow-md hover:shadow-lg transform hover:scale-105 decision-button focus:ring-2 focus:ring-gold-100 focus:outline-none"
+                  [attr.aria-label]="'Reject application'">
+            <i class="fas fa-times mr-2"></i> Reject
+          </button>
+          <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">Reject this application</span>
+        </div>
+        <div class="relative group/tooltip w-full sm:w-auto">
+          <button (click)="closeDialog({ action: 'approve' })"
+                  class="w-full sm:w-auto px-6 py-3 text-sm rounded-xl bg-gradient-to-r from-green-500 to-green-700 text-white hover:from-green-600 hover:to-green-800 transition-all flex items-center justify-center shadow-md hover:shadow-lg transform hover:scale-105 decision-button focus:ring-2 focus:ring-gold-100 focus:outline-none"
+                  [attr.aria-label]="'Approve application'">
+            <i class="fas fa-check mr-2"></i> Approve
+          </button>
+          <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">Approve this application</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- No Data Template -->
+  <ng-template #noDataTemplate>
+    <div class="text-center py-10">
+      <div class="mx-auto w-16 h-16 rounded-full {{ isDarkMode ? 'bg-navy-700' : 'bg-beige-100' }} flex items-center justify-center text-gold-400 mb-4">
+        <i class="fas fa-exclamation-circle text-2xl"></i>
+      </div>
+      <h4 class="text-lg font-medium {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }} mb-1">No application data available</h4>
+    </div>
+  </ng-template>
+</div>
+
+<style>
+@keyframes glow {
+  0% { box-shadow: 0 0 5px rgba(217, 119, 6, 0.3); }
+  50% { box-shadow: 0 0 15px rgba(217, 119, 6, 0.6); }
+  100% { box-shadow: 0 0 5px rgba(217, 119, 6, 0.3); }
+}
+@keyframes checkmark {
+  0% { transform: scale(0); opacity: 0; }
+  50% { transform: scale(1.2); opacity: 0.8; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+@keyframes fadeIn {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.detail-card {
+  animation: fadeIn 0.5s ease-in-out;
+}
+.detail-card:hover {
+  animation: glow 1.5s infinite;
+}
+.animate-checkmark {
+  animation: checkmark 0.5s ease-in-out;
+}
+.chart-container {
+  position: relative;
+  transition: all 0.3s ease;
+}
+.chart-container:hover {
+  transform: scale(1.05);
+}
+.decision-button:active {
+  animation: pulse 0.3s ease-in-out;
+}
+:host ::ng-deep .mat-mdc-tab-labels {
+  background: transparent;
+}
+:host ::ng-deep .mdc-tab__text-label {
+  color: #64748B;
+  font-weight: 500;
+  padding: 0 16px;
+  transition: color 0.3s ease;
+}
+:host ::ng-deep .mdc-tab--active .mdc-tab__text-label {
+  color: #D97706 !important;
+}
+:host ::ng-deep .mdc-tab-indicator__content--underline {
+  background-color: #D97706 !important;
+}
+:host ::ng-deep .dark-tabs .mdc-tab__text-label {
+  color: #E7E5E4;
+}
+:host ::ng-deep .dark-tabs .mdc-tab--active .mdc-tab__text-label {
+  color: #D97706 !important;
+}
+</style>

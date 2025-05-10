@@ -7,7 +7,6 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { forkJoin, take } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon'; 
-import { DocumentPreviewComponent } from '../document-preview/document-preview.component';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
@@ -157,26 +156,20 @@ export class SummaryComponent implements OnInit {
     return purposeMap[purposeKey] || purposeKey;
   }
 
-// In summary.component.ts
-previewDocument(doc: Document) {
-  // Get the URL string - no need to check instanceof SafeUrl
-  const url = typeof doc.url === 'string' ? doc.url : 
-             (doc.url as any).changingThisBreaksApplicationSecurity || '';
-  
-  this.dialog.open(DocumentPreviewComponent, {
-    data: {
-      title: doc.name,
-      url: url,
-      type: doc.extension,
-    },
-    width: '80%',
-    maxHeight: '90vh',
-    panelClass: 'document-preview-dialog',
-    ariaLabel: 'Document preview',
-    disableClose: false,
-    autoFocus: false
-  });
-}
+  getDocumentUrl(doc: Document): string {
+    // Get the URL string - no need to check instanceof SafeUrl
+    const url = typeof doc.url === 'string' ? doc.url : 
+               (doc.url as any).changingThisBreaksApplicationSecurity || '';
+    
+    // Normalize the URL if needed
+    if (!url.includes('/') && !url.startsWith('http')) {
+      return `http://localhost:9090/api/loan-applications/documents/${url}`;
+    }
+    else if (url.startsWith('/uploads/')) {
+      return `http://localhost:9090${url}`;
+    }
+    return url;
+  }
 
   goBackToEdit() {
     this.router.navigate(['/loan-application/personal-info']);

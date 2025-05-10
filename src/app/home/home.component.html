@@ -10,11 +10,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.4/ScrollTrigger.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/particles.js/2.0.0/particles.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
-
 </head>
 <body class="antialiased">
-
-
   <!-- Hero Section -->
   <section class="relative bg-gradient-to-br from-navy-800 to-navy-900 text-white pt-32 pb-24 overflow-hidden">
     <div id="particles-js" class="absolute inset-0 opacity-40"></div>
@@ -45,7 +42,6 @@
         
         <div class="relative max-w-4xl mx-auto bg-white bg-opacity-10 backdrop-blur-lg rounded-2xl p-8 border border-white border-opacity-20 shadow-2xl">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <!-- Amount Slider - Updated max to $25,000 -->
             <div class="bg-white bg-opacity-5 rounded-xl p-6 border border-white border-opacity-10">
               <label class="block text-beige-200 mb-4">Loan Amount</label>
               <input type="range" min="1000" max="25000" value="10000" step="500" class="w-full accent-gold-400 mb-4">
@@ -54,8 +50,6 @@
                 <span class="text-beige-200">$1K - $25K</span>
               </div>
             </div>
-            
-            <!-- Term Selector -->
             <div class="bg-white bg-opacity-5 rounded-xl p-6 border border-white border-opacity-10">
               <label class="block text-beige-200 mb-4">Repayment Term</label>
               <div class="flex space-x-2 mb-4">
@@ -63,10 +57,8 @@
                 <button class="flex-1 py-2 rounded-md bg-gold-400 bg-opacity-10 hover:bg-opacity-20 text-gold-300">24 mo</button>
                 <button class="flex-1 py-2 rounded-md bg-gold-400 bg-opacity-10 hover:bg-opacity-20 text-gold-300">36 mo</button>
               </div>
-              <div class="text-center text-beige-200">Flexible terms</div> <!-- Centered the text -->
+              <div class="text-center text-beige-200">Flexible terms</div>
             </div>
-            
-            <!-- Estimated Payment - Made button more visible -->
             <div class="bg-gradient-to-br from-gold-400 to-gold-300 rounded-xl p-6 text-navy-800">
               <label class="block mb-4 font-medium">Estimated Monthly Payment</label>
               <div class="text-3xl font-bold mb-2">$302</div>
@@ -92,7 +84,6 @@
       </div>
       
       <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <!-- Feature 1 -->
         <div class="bg-white p-8 rounded-xl shadow-md hover:shadow-xl transition-all duration-300 group" @featureAnimation>
           <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-navy-800 to-navy-700 flex items-center justify-center mb-6 group-hover:rotate-6 transition-transform">
             <i class="fas fa-bolt text-2xl text-gold-300"></i>
@@ -104,8 +95,6 @@
             <i class="fas fa-arrow-right ml-2 transition-transform group-hover:translate-x-1"></i>
           </div>
         </div>
-        
-        <!-- Feature 2 -->
         <div class="bg-white p-8 rounded-xl shadow-md hover:shadow-xl transition-all duration-300 group" @featureAnimation>
           <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-navy-800 to-navy-700 flex items-center justify-center mb-6 group-hover:rotate-6 transition-transform">
             <i class="fas fa-percent text-2xl text-gold-300"></i>
@@ -117,8 +106,6 @@
             <i class="fas fa-arrow-right ml-2 transition-transform group-hover:translate-x-1"></i>
           </div>
         </div>
-        
-        <!-- Feature 3 -->
         <div class="bg-white p-8 rounded-xl shadow-md hover:shadow-xl transition-all duration-300 group" @featureAnimation>
           <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-navy-800 to-navy-700 flex items-center justify-center mb-6 group-hover:rotate-6 transition-transform">
             <i class="fas fa-mobile-alt text-2xl text-gold-300"></i>
@@ -134,81 +121,73 @@
     </div>
   </section>
 
-<!-- How It Works Section - Elegant and Amusing Steps -->
-<section id="how-it-works" class="py-20 bg-white relative overflow-hidden">
-  <div class="container mx-auto px-6">
-    <div class="text-center mb-16">
-      <span class="inline-block px-4 py-1 rounded-full bg-gold-400 text-white text-sm font-medium mb-4">
-        PROCESS
-      </span>
-      <h2 class="text-3xl md:text-4xl font-bold text-navy-800 mb-4" style="font-family: 'Playfair Display', serif;">
-        Simple & Straightforward
-      </h2>
-      <p class="max-w-2xl mx-auto text-slate-600">
-        Get your personal loan in just a few easy steps.
-      </p>
-    </div>
+  <!-- How It Works Section -->
+  <section id="how-it-works" class="py-20 bg-white relative overflow-hidden">
+    <div class="container mx-auto px-6">
+      <div class="text-center mb-16">
+        <span class="inline-block px-4 py-1 rounded-full bg-gold-400 text-white text-sm font-medium mb-4">
+          PROCESS
+        </span>
+        <h2 class="text-3xl md:text-4xl font-bold text-navy-800 mb-4" style="font-family: 'Playfair Display', serif;">
+          Simple & Straightforward
+        </h2>
+        <p class="max-w-2xl mx-auto text-slate-600">
+          Get your personal loan in just a few easy steps.
+        </p>
+      </div>
 
-    <div class="relative max-w-3xl mx-auto">
-      <!-- Vertical Line -->
-      <div class="absolute top-0 left-8 h-full w-1 bg-gradient-to-b from-gold-400 to-gold-500 rounded-full"></div>
+      <div class="relative max-w-3xl mx-auto">
+        <div class="absolute top-0 left-8 h-full w-1 bg-gradient-to-b from-gold-400 to-gold-500 rounded-full"></div>
 
-      <div class="space-y-20 relative z-10">
-        <!-- Step 1 -->
-        <div class="flex items-start group relative">
-          <div class="flex-shrink-0">
-            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-gold-400 to-gold-500 flex items-center justify-center shadow-lg transition-transform transform group-hover:scale-110">
-              <i class="fas fa-calculator text-white text-2xl"></i>
+        <div class="space-y-20 relative z-10">
+          <div class="flex items-start group relative">
+            <div class="flex-shrink-0">
+              <div class="w-16 h-16 rounded-full bg-gradient-to-br from-gold-400 to-gold-500 flex items-center justify-center shadow-lg transition-transform transform group-hover:scale-110">
+                <i class="fas fa-calculator text-white text-2xl"></i>
+              </div>
+            </div>
+            <div class="ml-10">
+              <h3 class="text-2xl font-semibold text-navy-800 mb-2">1. Simulate Your Loan</h3>
+              <p class="text-slate-600 mb-4">Use our smart calculator to find the perfect loan amount and term for your needs.</p>
+              <button class="inline-flex items-center text-gold-500 font-medium hover:text-gold-400 transition-colors">
+                Try the simulator <i class="fas fa-arrow-right ml-2"></i>
+              </button>
             </div>
           </div>
-          <div class="ml-10">
-            <h3 class="text-2xl font-semibold text-navy-800 mb-2">1. Simulate Your Loan</h3>
-            <p class="text-slate-600 mb-4">Use our smart calculator to find the perfect loan amount and term for your needs.</p>
-            <button class="inline-flex items-center text-gold-500 font-medium hover:text-gold-400 transition-colors">
-              Try the simulator <i class="fas fa-arrow-right ml-2"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Step 2 -->
-        <div class="flex items-start group relative">
-          <div class="flex-shrink-0">
-            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-gold-400 to-gold-500 flex items-center justify-center shadow-lg transition-transform transform group-hover:scale-110">
-              <i class="fas fa-file-signature text-white text-2xl"></i>
+          <div class="flex items-start group relative">
+            <div class="flex-shrink-0">
+              <div class="w-16 h-16 rounded-full bg-gradient-to-br from-gold-400 to-gold-500 flex items-center justify-center shadow-lg transition-transform transform group-hover:scale-110">
+                <i class="fas fa-file-signature text-white text-2xl"></i>
+              </div>
+            </div>
+            <div class="ml-10">
+              <h3 class="text-2xl font-semibold text-navy-800 mb-2">2. Complete Your Application</h3>
+              <p class="text-slate-600 mb-4">Our streamlined application takes less than 10 minutes with instant verification.</p>
+              <div class="flex items-center text-sm text-slate-500">
+                <i class="fas fa-shield-alt text-gold-400 mr-2"></i>
+                <span>256-bit encryption keeps your data safe</span>
+              </div>
             </div>
           </div>
-          <div class="ml-10">
-            <h3 class="text-2xl font-semibold text-navy-800 mb-2">2. Complete Your Application</h3>
-            <p class="text-slate-600 mb-4">Our streamlined application takes less than 10 minutes with instant verification.</p>
-            <div class="flex items-center text-sm text-slate-500">
-              <i class="fas fa-shield-alt text-gold-400 mr-2"></i>
-              <span>256-bit encryption keeps your data safe</span>
+          <div class="flex items-start group relative">
+            <div class="flex-shrink-0">
+              <div class="w-16 h-16 rounded-full bg-gradient-to-br from-gold-400 to-gold-500 flex items-center justify-center shadow-lg transition-transform transform group-hover:scale-110">
+                <i class="fas fa-hand-holding-usd text-white text-2xl"></i>
+              </div>
             </div>
-          </div>
-        </div>
-
-        <!-- Step 3 -->
-        <div class="flex items-start group relative">
-          <div class="flex-shrink-0">
-            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-gold-400 to-gold-500 flex items-center justify-center shadow-lg transition-transform transform group-hover:scale-110">
-              <i class="fas fa-hand-holding-usd text-white text-2xl"></i>
-            </div>
-          </div>
-          <div class="ml-10">
-            <h3 class="text-2xl font-semibold text-navy-800 mb-2">3. Get Funds Quickly</h3>
-            <p class="text-slate-600 mb-4">Receive approval in minutes and funds deposited directly to your account as soon as the next business day.</p>
-            <div class="flex items-center text-sm text-slate-500">
-              <i class="fas fa-check-circle text-gold-400 mr-2"></i>
-              <span>No early repayment fees</span>
+            <div class="ml-10">
+              <h3 class="text-2xl font-semibold text-navy-800 mb-2">3. Get Funds Quickly</h3>
+              <p class="text-slate-600 mb-4">Receive approval in minutes and funds deposited directly to your account as soon as the next business day.</p>
+              <div class="flex items-center text-sm text-slate-500">
+                <i class="fas fa-check-circle text-gold-400 mr-2"></i>
+                <span>No early repayment fees</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
-</section>
-
-
+  </section>
 
   <!-- Testimonials Section -->
   <section class="py-20 bg-gradient-to-br from-navy-800 to-navy-700 text-white">
@@ -224,7 +203,6 @@
       </div>
       
       <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <!-- Testimonial 1 -->
         <div class="bg-white bg-opacity-10 backdrop-blur-lg p-8 rounded-xl hover:shadow-lg transition-all" @testimonialAnimation>
           <div class="flex items-center mb-4">
             <div class="w-12 h-12 rounded-full bg-navy-800 overflow-hidden">
@@ -245,8 +223,6 @@
             "I needed funds for home renovations and DigiBank made the process so simple. Had the money in my account the next day!"
           </p>
         </div>
-        
-        <!-- Testimonial 2 -->
         <div class="bg-white bg-opacity-10 backdrop-blur-lg p-8 rounded-xl hover:shadow-lg transition-all" @testimonialAnimation>
           <div class="flex items-center mb-4">
             <div class="w-12 h-12 rounded-full bg-navy-800 overflow-hidden">
@@ -267,8 +243,6 @@
             "Consolidated my credit card debt at half the interest rate. The online dashboard makes managing payments a breeze."
           </p>
         </div>
-        
-        <!-- Testimonial 3 -->
         <div class="bg-white bg-opacity-10 backdrop-blur-lg p-8 rounded-xl hover:shadow-lg transition-all" @testimonialAnimation>
           <div class="flex items-center mb-4">
             <div class="w-12 h-12 rounded-full bg-navy-800 overflow-hidden">
@@ -341,7 +315,7 @@
           <button class="px-8 py-4 rounded-lg bg-gradient-to-r from-gold-400 to-gold-300 text-navy-800 font-semibold hover:from-gold-300 hover:to-gold-200 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl" routerLink="/loan-simulation">
             Simulate Your Loan <i class="fas fa-calculator ml-2"></i>
           </button>
-          <button class="px-8 py-4 rounded-lg border-2 border-gold-300 text-gold-300 font-semibold hover:bg-gold-300 hover:bg-opacity-10 transition-colors">
+          <button class="px-8 py-4 rounded-lg border-2 border-gold-300 text-gold-300 font-semibold hover:bg-gold-300 hover:bg-opacity-10 transition-colors" (click)="openFeedbackModal()">
             Contact Support <i class="fas fa-headset ml-2"></i>
           </button>
         </div>
@@ -349,7 +323,37 @@
     </div>
   </section>
 
-  <!-- Footer - Updated with personal loan focus -->
+  <!-- Feedback Modal -->
+  <div *ngIf="showFeedbackModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-xl p-8 max-w-md w-full relative" @modalAnimation>
+      <button class="absolute top-4 right-4 text-navy-800 hover:text-gold-400" (click)="closeFeedbackModal()">
+        <i class="fas fa-times"></i>
+      </button>
+      <h2 class="text-2xl font-bold text-navy-800 mb-4">Contact Support</h2>
+      <form (ngSubmit)="submitFeedback()">
+        <div class="mb-4" *ngIf="!isLoggedIn">
+          <label class="block text-sm font-medium text-navy-800 mb-1">Name (Optional)</label>
+          <input type="text" [(ngModel)]="feedback.userName" name="userName" class="w-full p-2 border border-beige-200 rounded-md focus:outline-none focus:ring-2 focus:ring-gold-400">
+        </div>
+        <div class="mb-4" *ngIf="!isLoggedIn">
+          <label class="block text-sm font-medium text-navy-800 mb-1">Email (Optional)</label>
+          <input type="email" [(ngModel)]="feedback.email" name="email" class="w-full p-2 border border-beige-200 rounded-md focus:outline-none focus:ring-2 focus:ring-gold-400">
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-navy-800 mb-1">Describe Your Issue</label>
+          <textarea [(ngModel)]="feedback.issue" name="issue" rows="4" class="w-full p-2 border border-beige-200 rounded-md focus:outline-none focus:ring-2 focus:ring-gold-400" required></textarea>
+        </div>
+        <div *ngIf="feedbackError" class="text-red-500 mb-4">{{ feedbackError }}</div>
+        <div *ngIf="feedbackSuccess" class="text-green-500 mb-4">{{ feedbackSuccess }}</div>
+        <div class="flex justify-end gap-4">
+          <button type="button" class="px-4 py-2 text-navy-800 hover:text-gold-400" (click)="closeFeedbackModal()">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-gradient-to-r from-gold-400 to-gold-300 text-navy-800 rounded-md hover:from-gold-300 hover:to-gold-200">Submit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
   <footer class="bg-navy-900 text-beige-100 py-12">
     <div class="container mx-auto px-6">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -369,7 +373,7 @@
             <li><a href="#features" class="text-beige-200 hover:text-gold-300 transition-colors">Features</a></li>
             <li><a href="#how-it-works" class="text-beige-200 hover:text-gold-300 transition-colors">How It Works</a></li>
             <li><a href="#faq" class="text-beige-200 hover:text-gold-300 transition-colors">FAQ</a></li>
-            <li><a href="#support" class="text-beige-200 hover:text-gold-300 transition-colors">Support</a></li>
+            <li><a (click)="openFeedbackModal()" class="text-beige-200 hover:text-gold-300 transition-colors cursor-pointer">Support</a></li>
           </ul>
         </div>
         <div>
@@ -393,7 +397,7 @@
     particlesJS('particles-js', {
       particles: {
         number: { value: 80, density: { enable: true, value_area: 800 } },
-        color: { value: '#D4AF37' }, // Gold particles
+        color: { value: '#D4AF37' },
         shape: { type: 'circle' },
         opacity: { value: 0.3, random: true },
         size: { value: 3, random: true },

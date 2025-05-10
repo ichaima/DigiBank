@@ -1,280 +1,300 @@
-<!-- applications.component.html -->
-
-<div class="min-h-screen bg-gradient-to-br from-beige-50 to-beige-100 py-8 px-4 sm:px-6 lg:px-8">
-  <div class="max-w-7xl mx-auto">
-    <!-- Header -->
-    <div class="mb-8">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between">
-        <div class="mb-4 md:mb-0">
-          <h1 class="text-3xl font-bold text-navy-800 mb-2">Your Loan Applications</h1>
-          <p class="text-navy-600">Track the status of all your loan requests</p>
+<div class="min-h-screen py-12">
+  <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
+    <!-- Header Section -->
+    <div class="header-section p-6 mb-10 text-white" [@fadeIn]>
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center">
+        <div>
+          <h1 class="text-3xl font-extrabold tracking-tight">Your Loan Applications</h1>
+          <p class="mt-2 text-sm opacity-90">Track the status of all your loan requests</p>
         </div>
-        <button 
-          (click)="refreshApplications()"
-          class="px-4 py-2 bg-gold-400 hover:bg-gold-300 text-navy-800 rounded-md font-medium transition-all 
-                 transform hover:scale-105 shadow-md hover:shadow-lg flex items-center"
-          [disabled]="isLoading"
-        >
-          <i class="fas fa-sync-alt mr-2" [class.animate-spin]="isLoading"></i> 
-          {{isLoading ? 'Loading...' : 'Refresh'}}
-        </button>
+        <div class="mt-4 sm:mt-0">
+          <button (click)="refreshApplications()" [disabled]="isLoading"
+            class="action-button px-6 py-3 text-white font-semibold rounded-lg shadow-md hover:shadow-lg flex items-center">
+            <i class="fas fa-sync-alt mr-2" [class.animate-spin]="isLoading"></i>
+            {{ isLoading ? 'Loading...' : 'Refresh' }}
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- Loading Animation -->
-    <div *ngIf="isLoading" class="flex justify-center items-center py-12">
-      <div class="animate-pulse flex flex-col items-center">
-        <div class="w-16 h-16 bg-gold-400 rounded-full flex items-center justify-center mb-4">
-          <i class="fas fa-file-invoice-dollar text-white text-2xl"></i>
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="flex flex-col items-center justify-center py-24" [@fadeIn]>
+      <div class="relative loading-spinner">
+        <div class="w-20 h-20 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
+        <div class="absolute inset-0 flex items-center justify-center">
+          <i class="fas fa-file-invoice-dollar text-blue-600 text-2xl"></i>
         </div>
-        <p class="text-navy-600">Loading your applications...</p>
       </div>
+      <p class="mt-6 text-gray-600 font-medium text-lg">Fetching your applications...</p>
     </div>
 
     <!-- Empty State -->
-    <div *ngIf="!isLoading && applications.length === 0" class="text-center py-12">
-      <div class="mx-auto w-24 h-24 bg-beige-200 rounded-full flex items-center justify-center mb-4 animate-bounce">
-        <i class="fas fa-file-invoice-dollar text-3xl text-navy-600"></i>
+    <div *ngIf="!isLoading && applications.length === 0" class="text-center py-24" [@fadeIn]>
+      <div class="mx-auto w-32 h-32 empty-state-icon rounded-full flex items-center justify-center mb-6">
+        <i class="fas fa-file-invoice-dollar text-blue-600 text-4xl"></i>
       </div>
-      <h3 class="text-lg font-medium text-navy-800 mb-1">No applications found</h3>
-      <p class="text-navy-600 mb-4">You haven't submitted any loan applications yet</p>
-      <a 
-        routerLink="/loan-simulation" 
-        class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-gold-400 to-gold-300 
-               text-navy-800 rounded-md font-medium hover:from-gold-300 hover:to-gold-200 
-               transition-all transform hover:scale-105 shadow-md hover:shadow-lg"
-      >
+      <h2 class="text-3xl font-bold text-gray-800 mb-4">No Applications Found</h2>
+      <p class="text-gray-500 max-w-md mx-auto mb-8 text-lg">You haven't submitted any loan applications yet.</p>
+      <a routerLink="/loan-simulation"
+        class="inline-flex items-center px-6 py-3 action-button text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all">
         <i class="fas fa-plus mr-2"></i> Start New Application
       </a>
     </div>
 
     <!-- Applications List -->
-    <div *ngIf="!isLoading && applications.length > 0" class="space-y-4">
-      <div *ngFor="let application of applications" class="bg-white rounded-xl shadow-md overflow-hidden 
-                  transition-all duration-300 hover:shadow-xl border border-beige-200"
-           [class.border-gold-300]="application.isExpanded">
-        
+    <div *ngIf="!isLoading && applications.length > 0" class="space-y-6">
+      <div *ngFor="let application of applications; let i = index" class="application-card {{ application.status }}"
+        [@fadeIn]="{ value: '', params: { delay: i * 100 } }">
         <!-- Card Header -->
-        <div class="p-4 sm:p-6 cursor-pointer" (click)="toggleExpand(application)">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-            <div class="flex items-center mb-4 sm:mb-0">
-              <div class="flex-shrink-0 h-12 w-12 rounded-full bg-navy-100 flex items-center justify-center mr-4 shadow-inner">
-                <i class="fas fa-university text-navy-600 text-xl"></i>
+        <div class="px-6 py-5 cursor-pointer" (click)="toggleExpand(application)">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between">
+            <div class="flex items-center space-x-4">
+              <div class="flex-shrink-0">
+                <div class="h-14 w-14 rounded-full flex items-center justify-center bg-blue-100 text-blue-600">
+                  <i class="fas fa-university text-2xl"></i>
+                </div>
               </div>
-              <div>
-                <h3 class="text-lg font-bold text-navy-800">{{application.bankName}}</h3>
-                <div class="text-sm text-navy-500">
-                  <span>#{{application.id}}</span>
-                  <span class="mx-2">•</span>
-                  <span>{{formatDate(application.submissionDate)}}</span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-3">
+                  <h3 class="text-xl font-bold text-gray-900 truncate">
+                    {{ application.bankName }}
+                  </h3>
+                  <span class="status-badge {{ application.status }} inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold">
+                    {{ getStatusDisplay(application.status) }}
+                  </span>
+                </div>
+                <div class="mt-2 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-gray-600">
+                  <div class="flex items-center">
+                    <i class="fas fa-calendar-day text-blue-500 mr-2"></i>
+                    <span>Submitted: {{ formatDate(application.submissionDate) }}</span>
+                  </div>
+                  <div class="flex items-center">
+                    <i class="fas fa-coins text-blue-500 mr-2"></i>
+                    <span>Amount: {{ formatCurrency(application.loanAmount) }}</span>
+                  </div>
+                  <div class="flex items-center">
+                    <i class="fas fa-clock text-blue-500 mr-2"></i>
+                    <span>Updated: {{ formatDate(application.lastUpdated) }}</span>
+                  </div>
                 </div>
               </div>
             </div>
-            
-            <div class="flex flex-col sm:items-end">
-              <span class="text-xl font-bold text-navy-800 mb-1">
-                {{application.loanAmount | currency:'USD':'symbol':'1.0-0'}}
-              </span>
-              <span class="px-3 py-1 rounded-full text-xs font-semibold 
-                        {{statusColors[application.status]}} inline-flex items-center">
-                <i class="{{statusIcons[application.status]}} mr-1"></i>
-                {{getStatusDisplay(application.status)}}
-              </span>
+            <div class="mt-4 sm:mt-0 sm:ml-4 flex items-center">
+              <div class="text-right mr-4 hidden sm:block">
+                <p class="text-xs text-gray-500 uppercase tracking-wider">Progress</p>
+                <p class="text-sm font-semibold text-gray-900">{{ getStatusProgress(application) }}%</p>
+              </div>
+              <i class="fas fa-chevron-down text-gray-400 text-lg transform transition-transform duration-300"
+                [ngClass]="{'rotate-180': application.isExpanded}"></i>
             </div>
           </div>
         </div>
 
         <!-- Progress Bar -->
-        <div class="px-4 sm:px-6 pb-4">
+        <div class="px-6 pb-4">
           <div class="relative pt-1">
             <div class="flex items-center justify-between">
               <div>
-                <span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-navy-600 bg-navy-100">
+                <span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-blue-600 bg-blue-100">
                   Application Progress
                 </span>
               </div>
               <div class="text-right">
-                <span class="text-xs font-semibold inline-block text-navy-600">
-                  {{getStatusProgress(application) | number:'1.0-0'}}%
+                <span class="text-xs font-semibold inline-block text-blue-600">
+                  {{ getStatusProgress(application) }}%
                 </span>
               </div>
             </div>
-            <div class="overflow-hidden h-2 mb-4 text-xs flex rounded bg-navy-100">
-              <div [style.width.%]="getStatusProgress(application)" 
-                   class="shadow-none flex flex-col text-center whitespace-nowrap text-white 
-                          justify-center bg-gradient-to-r from-gold-400 to-gold-500 transition-all duration-500">
-              </div>
+            <div class="overflow-hidden h-2 mb-4 text-xs flex rounded bg-blue-100">
+              <div [style.width.%]="getStatusProgress(application)"
+                class="progress-bar shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center"></div>
             </div>
           </div>
         </div>
 
         <!-- Expanded Details -->
-        <div class="border-t border-beige-200" [@detailExpand]="application.isExpanded ? 'expanded' : 'collapsed'">
-          <div *ngIf="application.isExpanded" class="p-4 sm:p-6 bg-beige-50">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-              
-              <!-- Loan Details Card -->
-              <div class="bg-white p-5 rounded-lg shadow-sm border border-beige-200 hover:shadow-md transition-shadow">
-                <h3 class="text-lg font-medium text-navy-800 mb-4 flex items-center">
-                  <i class="fas fa-file-invoice-dollar text-gold-500 mr-2"></i>
-                  Loan Details
-                </h3>
-                <div class="space-y-3">
-                  <div class="flex justify-between">
-                    <span class="text-navy-600">Loan Amount:</span>
-                    <span class="font-medium">{{application.loanAmount | currency:'USD':'symbol':'1.0-0'}}</span>
+        <div [@detailExpand]="application.isExpanded ? 'expanded' : 'collapsed'">
+          <div *ngIf="application.isExpanded" class="detail-section px-6 py-8">
+            <div class="info-grid">
+              <!-- Loan Details -->
+              <div class="info-card p-6">
+                <div class="hero-stat">
+                  <p class="text-sm font-medium uppercase tracking-wider">Loan Amount</p>
+                  <p class="text-3xl font-bold mt-1">{{ formatCurrency(application.loanAmount) }}</p>
+                </div>
+                <div class="info-card-header">
+                  <i class="fas fa-file-invoice-dollar info-card-icon"></i>
+                  <h3 class="info-card-title">Loan Details</h3>
+                </div>
+                <div class="dl-grid">
+                  <div class="dl-item">
+                    <dt class="dl-term"><i class="fas fa-percentage"></i> Interest Rate</dt>
+                    <dd class="dl-description">{{ application.interestRate != null ? application.interestRate + '%' : 'Not provided' }}</dd>
                   </div>
-                  <div class="flex justify-between">
-                    <span class="text-navy-600">Interest Rate:</span>
-                    <span class="font-medium">{{application.interestRate}}%</span>
+                  <div class="dl-item">
+                    <dt class="dl-term"><i class="fas fa-money-check-alt"></i> Monthly Payment</dt>
+                    <dd class="dl-description">{{ formatCurrency(application.monthlyPayment) }}</dd>
                   </div>
-                  <div class="flex justify-between">
-                    <span class="text-navy-600">Term:</span>
-                    <span class="font-medium">{{application.repaymentPeriod}} months</span>
+                  <div class="dl-item">
+                    <dt class="dl-term"><i class="fas fa-calendar-alt"></i> Repayment Period</dt>
+                    <dd class="dl-description">{{ application.repaymentPeriod != null ? application.repaymentPeriod + ' months' : 'Not provided' }}</dd>
                   </div>
-                  <div class="flex justify-between">
-                    <span class="text-navy-600">Monthly Payment:</span>
-                    <span class="font-medium">{{application.monthlyPayment | currency:'USD':'symbol':'1.0-0'}}</span>
+                  <div class="dl-item">
+                    <dt class="dl-term"><i class="fas fa-wallet"></i> Total Repayment</dt>
+                    <dd class="dl-description gold">{{ formatCurrency(application.totalRepayment) }}</dd>
                   </div>
-                  <div class="flex justify-between border-t border-beige-200 pt-2 mt-2">
-                    <span class="text-navy-600 font-medium">Total Repayment:</span>
-                    <span class="font-bold text-navy-800">{{application.totalRepayment | currency:'USD':'symbol':'1.0-0'}}</span>
+                  <div class="dl-item">
+                    <dt class="dl-term"><i class="fas fa-university"></i> Bank</dt>
+                    <dd class="dl-description">{{ application.bankName || 'Not provided' }}</dd>
                   </div>
                 </div>
               </div>
-              
-              <!-- Documents Card -->
-              <div class="bg-white p-5 rounded-lg shadow-sm border border-beige-200 hover:shadow-md transition-shadow">
-                <h3 class="text-lg font-medium text-navy-800 mb-4 flex items-center">
-                  <i class="fas fa-file-alt text-gold-500 mr-2"></i>
-                  Submitted Documents
-                </h3>
-                
-                <div *ngIf="application.documents && application.documents.length > 0; else noDocuments">
-                  <div class="space-y-3">
-                    <div *ngFor="let doc of application.documents" 
-                         class="flex items-center justify-between bg-beige-50 p-3 rounded-lg hover:bg-beige-100 transition-colors">
-                      <div class="flex items-center">
-                        <i class="fas fa-file-pdf text-red-500 mr-3 text-lg"></i>
-                        <div>
-                          <div class="font-medium text-navy-800">{{doc.type}}</div>
-                          <div class="text-xs text-navy-500">{{doc.fileName}}</div>
-                        </div>
+
+              <!-- Documents -->
+              <div class="info-card p-6">
+                <div class="info-card-header">
+                  <i class="fas fa-folder-open info-card-icon"></i>
+                  <h3 class="info-card-title">Submitted Documents</h3>
+                </div>
+                <div *ngIf="application.documents?.length" class="document-gallery mt-4">
+                  <div *ngFor="let doc of application.documents" class="document-card p-4">
+                    <div class="flex items-start">
+                      <div class="mr-3 text-red-500">
+                        <i class="fas fa-file-pdf text-2xl"></i>
                       </div>
-                      <button (click)="viewDocument(doc.fileUrl); $event.stopPropagation()"
-                              class="text-gold-500 hover:text-gold-600 text-sm font-medium px-3 py-1 rounded border border-gold-300 hover:bg-gold-50 transition-colors">
-                        <i class="fas fa-eye mr-1"></i> View
-                      </button>
+                      <div class="flex-1 min-w-0">
+                        <h4 class="text-sm font-semibold text-gray-900 truncate">{{ doc.type }}</h4>
+                        <p class="text-xs text-gray-500 mt-1 truncate">{{ doc.fileName || 'Document' }}</p>
+                        <p class="text-xs text-gray-400 mt-1">{{ formatTimestamp(doc.uploadedAt) }}</p>
+                        <button (click)="viewDocument(doc.fileUrl); $event.stopPropagation()"
+                          class="mt-2 text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center">
+                          <i class="fas fa-eye mr-1"></i> View Document
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
-                
-                <ng-template #noDocuments>
-                  <div class="text-center py-4 text-navy-500">
-                    <i class="fas fa-folder-open text-3xl mb-2 text-navy-300"></i>
-                    <p>No documents submitted</p>
-                  </div>
-                </ng-template>
+                <p *ngIf="!application.documents?.length" class="text-sm text-gray-500 italic mt-4">
+                  <i class="fas fa-info-circle mr-1"></i> No documents submitted
+                </p>
               </div>
-              
-              <!-- Actions Card -->
-              <div class="bg-white p-5 rounded-lg shadow-sm border border-beige-200 hover:shadow-md transition-shadow">
-                <h3 class="text-lg font-medium text-navy-800 mb-4 flex items-center">
-                  <i class="fas fa-tasks text-gold-500 mr-2"></i>
-                  Available Actions
-                </h3>
-                
-                <!-- Status-specific actions -->
-                <div class="space-y-3">
-                  <!-- Approved State -->
-                  <div *ngIf="application.status === 'APPROVED'" class="bg-green-50 border-l-4 border-green-400 p-4 rounded">
-                    <div class="flex">
+
+              <!-- Actions -->
+              <div class="info-card p-6">
+                <div class="info-card-header">
+                  <i class="fas fa-tasks info-card-icon"></i>
+                  <h3 class="info-card-title">Available Actions</h3>
+                </div>
+                <div class="mt-4 space-y-3">
+                  <!-- Approved -->
+                  <div *ngIf="application.status === 'APPROVED'" class="bg-green-50 p-4 rounded-lg border border-green-100">
+                    <div class="flex items-start">
                       <div class="flex-shrink-0">
-                        <i class="fas fa-check-circle text-green-400"></i>
+                        <i class="fas fa-check-circle text-green-500 text-lg mt-0.5"></i>
                       </div>
                       <div class="ml-3">
-                        <h3 class="text-sm font-medium text-green-800">Congratulations!</h3>
-                        <div class="mt-2 text-sm text-green-700">
-                          <p>Your loan has been approved. Funds will be disbursed shortly.</p>
-                        </div>
+                        <h3 class="text-sm font-semibold text-green-800">Congratulations!</h3>
+                        <p class="text-sm text-green-700 mt-1">Your loan has been approved. Please sign the contract.</p>
                       </div>
                     </div>
-                    <button class="w-full mt-4 bg-green-500 hover:bg-green-600 text-white py-2 px-4 
-                                  rounded-md text-sm font-medium transition-colors shadow-md hover:shadow-lg"
-                            (click)="signContract(application)">
-                      <i class="fas fa-file-signature mr-2"></i> View Approval Letter
+                    <button (click)="signContract(application)"
+                      class="action-button mt-4 w-full px-6 py-3 text-white font-semibold rounded-lg shadow-md hover:shadow-lg flex items-center justify-center">
+                      <i class="fas fa-file-signature mr-2"></i> Sign Contract
                     </button>
                   </div>
-                  
-                  <!-- Contract Pending State -->
-                  <div *ngIf="application.status === 'CONTRACT_PENDING'" class="bg-indigo-50 border-l-4 border-indigo-400 p-4 rounded">
-                    <div class="flex">
+                  <!-- Signed -->
+                  <div *ngIf="application.status === 'SIGNED'" class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                    <div class="flex items-start">
                       <div class="flex-shrink-0">
-                        <i class="fas fa-file-signature text-indigo-400"></i>
+                        <i class="fas fa-file-signature text-blue-500 text-lg mt-0.5"></i>
                       </div>
                       <div class="ml-3">
-                        <h3 class="text-sm font-medium text-indigo-800">Contract Ready</h3>
-                        <div class="mt-2 text-sm text-indigo-700">
-                          <p>Please review and sign your loan contract to proceed.</p>
-                        </div>
+                        <h3 class="text-sm font-semibold text-blue-800">Contract Signed</h3>
+                        <p class="text-sm text-blue-700 mt-1">Your signed contract has been submitted. Funds will be disbursed soon.</p>
                       </div>
                     </div>
-                    <button class="w-full mt-4 bg-indigo-500 hover:bg-indigo-600 text-white py-2 px-4 
-                                  rounded-md text-sm font-medium transition-colors shadow-md hover:shadow-lg"
-                            (click)="signContract(application)">
-                      <i class="fas fa-signature mr-2"></i> Sign Contract
-                    </button>
                   </div>
-                  
-                  <!-- Rejected State -->
-                  <div *ngIf="application.status === 'REJECTED'" class="bg-red-50 border-l-4 border-red-400 p-4 rounded">
-                    <div class="flex">
+                  <!-- Rejected -->
+                  <div *ngIf="application.status === 'REJECTED'" class="bg-red-50 p-4 rounded-lg border border-red-100">
+                    <div class="flex items-start">
                       <div class="flex-shrink-0">
-                        <i class="fas fa-times-circle text-red-400"></i>
+                        <i class="fas fa-times-circle text-red-500 text-lg mt-0.5"></i>
                       </div>
                       <div class="ml-3">
-                        <h3 class="text-sm font-medium text-red-800">Application Declined</h3>
-                        <div class="mt-2 text-sm text-red-700">
-                          <p>{{application.reviewComments || 'Unfortunately your application was not approved.'}}</p>
-                        </div>
+                        <h3 class="text-sm font-semibold text-red-800">Application Declined</h3>
+                        <p class="text-sm text-red-700 mt-1">{{ application.rejectionReason || 'Unfortunately your application was not approved.' }}</p>
                       </div>
                     </div>
-                    <button class="w-full mt-4 bg-gradient-to-r from-gold-400 to-gold-300 hover:from-gold-300 hover:to-gold-200 
-                                  text-navy-800 py-2 px-4 rounded-md text-sm font-medium transition-colors shadow-md hover:shadow-lg"
-                            (click)="reapply(application)">
+                    <button (click)="reapply(application)"
+                      class="action-button mt-4 w-full px-6 py-3 text-white font-semibold rounded-lg shadow-md hover:shadow-lg flex items-center justify-center">
                       <i class="fas fa-redo mr-2"></i> Reapply with Changes
                     </button>
                   </div>
-                  
-                  <!-- Additional Info Required -->
-                  <div *ngIf="application.status === 'ADDITIONAL_INFO_REQUIRED'" class="bg-amber-50 border-l-4 border-amber-400 p-4 rounded">
-                    <div class="flex">
+                  <!-- Additional Info -->
+                  <div *ngIf="application.status === 'ADDITIONAL_INFO_REQUIRED'" class="bg-amber-50 p-4 rounded-lg border border-amber-100">
+                    <div class="flex items-start">
                       <div class="flex-shrink-0">
-                        <i class="fas fa-info-circle text-amber-400"></i>
+                        <i class="fas fa-info-circle text-amber-500 text-lg mt-0.5"></i>
                       </div>
                       <div class="ml-3">
-                        <h3 class="text-sm font-medium text-amber-800">Additional Information Required</h3>
-                        <div class="mt-2 text-sm text-amber-700">
-                          <p>{{application.reviewComments || 'Please provide additional documents to proceed with your application.'}}</p>
-                        </div>
+                        <h3 class="text-sm font-semibold text-amber-800">Additional Information Required</h3>
+                        <p class="text-sm text-amber-700 mt-1">{{ application.rejectionReason || 'Please provide additional documents to proceed.' }}</p>
                       </div>
                     </div>
-                    <button class="w-full mt-4 bg-amber-500 hover:bg-amber-600 text-white py-2 px-4 
-                                  rounded-md text-sm font-medium transition-colors shadow-md hover:shadow-lg"
-                            (click)="uploadAdditionalDocuments(application)">
+                    <button (click)="uploadAdditionalDocuments(application)"
+                      class="action-button mt-4 w-full px-6 py-3 text-white font-semibold rounded-lg shadow-md hover:shadow-lg flex items-center justify-center">
                       <i class="fas fa-upload mr-2"></i> Upload Documents
                     </button>
                   </div>
-                  
                   <!-- Default Actions -->
-                  <button class="w-full border border-navy-300 text-navy-700 hover:bg-navy-50 py-2 px-4 
-                                rounded-md text-sm font-medium transition-colors shadow-sm hover:shadow-md"
-                          (click)="downloadApplication(application)">
+                  <button (click)="downloadApplication(application)"
+                    class="action-button secondary w-full px-6 py-3 font-semibold rounded-lg shadow-md hover:shadow-lg flex items-center justify-center">
                     <i class="fas fa-download mr-2"></i> Download Application Summary
                   </button>
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Signature Modal -->
+    <div *ngIf="showSignModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      [@modal]="showSignModal ? 'open' : 'closed'">
+      <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold text-gray-900">Sign Loan Contract</h2>
+            <button (click)="closeSignModal()" class="text-gray-600 hover:text-gray-800">
+              <i class="fas fa-times text-xl"></i>
+            </button>
+          </div>
+          <!-- PDF Viewer -->
+          <div *ngIf="pdfSrc" class="mb-4 border border-gray-200 rounded">
+            <pdf-viewer [src]="pdfSrc" [render-text]="true" [autoresize]="true" [original-size]="false"
+              style="display: block; height: 60vh;"></pdf-viewer>
+          </div>
+          <!-- Signature Canvas -->
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-600 mb-2">Draw Your Signature</label>
+            <canvas #signatureCanvas class="border border-gray-300 rounded w-full h-32 bg-white"></canvas>
+            <button (click)="clearSignature()"
+              class="mt-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium">
+              Clear Signature
+            </button>
+          </div>
+          <!-- Actions -->
+          <div class="flex justify-end space-x-4">
+            <button (click)="closeSignModal()"
+              class="action-button secondary px-6 py-3 font-semibold rounded-lg shadow-md hover:shadow-lg">
+              Cancel
+            </button>
+            <button (click)="saveSignedContract()" [disabled]="isSigning"
+              class="action-button px-6 py-3 text-white font-semibold rounded-lg shadow-md hover:shadow-lg flex items-center">
+              <i class="fas fa-check mr-2"></i>
+              {{ isSigning ? 'Signing...' : 'Submit Signed Contract' }}
+            </button>
           </div>
         </div>
       </div>

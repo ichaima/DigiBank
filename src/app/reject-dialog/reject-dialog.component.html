@@ -1,0 +1,44 @@
+<div class="p-8 max-w-lg bg-white rounded-xl">
+  <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+    <i class="fas fa-exclamation-triangle text-red-500 mr-2"></i>
+    Reject Application
+  </h2>
+  
+  <p class="text-gray-600 mb-6">
+    Please specify the reason for rejecting this application. Select a predefined reason or provide a custom explanation.
+  </p>
+  
+  <div class="mb-4">
+    <label for="reasonSelect" class="block text-sm font-medium text-gray-700 mb-2">Select Reason</label>
+    <select [(ngModel)]="selectedReason" id="reasonSelect" 
+            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent">
+      <option value="">-- Select a reason --</option>
+      <option value="High Debt-to-Income Ratio">High Debt-to-Income Ratio</option>
+      <option value="Insufficient Income">Insufficient Income</option>
+      <option value="Incomplete Documentation">Incomplete Documentation</option>
+      <option value="Long Repayment Period">Long Repayment Period</option>
+      <option value="Existing Loans">Existing Loans</option>
+      <option value="Other">Other (Specify Below)</option>
+    </select>
+  </div>
+  
+  <div class="mb-6">
+    <label for="reasonText" class="block text-sm font-medium text-gray-700 mb-2">Detailed Reason</label>
+    <textarea [(ngModel)]="customReason" id="reasonText" 
+              placeholder="Provide additional details..."
+              class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              rows="5"></textarea>
+  </div>
+  
+  <div class="flex justify-end space-x-3">
+    <button (click)="onCancel()"
+            class="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors">
+      Cancel
+    </button>
+    <button (click)="onSubmit()"
+            [disabled]="!isValidReason()"
+            class="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors disabled:bg-red-300 flex items-center">
+      <i class="fas fa-check mr-1"></i> Confirm Rejection
+    </button>
+  </div>
+</div>

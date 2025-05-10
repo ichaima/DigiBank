@@ -21,6 +21,8 @@ export class LoanSimulationComponent implements OnInit, AfterViewInit {
   purchasePurpose: string = '';
   insurance: boolean = false; // Toggle defaults to false (No insurance)
   customPurpose: string = '';
+  error: string | null = null;
+
 
 
   constructor(
@@ -29,9 +31,8 @@ export class LoanSimulationComponent implements OnInit, AfterViewInit {
   ) {}
 
   ngOnInit() {
-    // GSAP Animations: We move this to ngAfterViewInit
-    // this.initAnimations();
-  }
+    this.resetForm();
+}
 
   ngAfterViewInit() {
     // GSAP Animations - Only trigger if the elements are present
@@ -66,6 +67,22 @@ export class LoanSimulationComponent implements OnInit, AfterViewInit {
       console.warn('No step elements found for animation');
     }
   }
+
+  private resetForm(): void {
+    this.loanAmount = 10000;
+    this.repaymentPeriod = 12;
+    this.monthlyIncome = null;
+    this.purchasePurpose = '';
+    this.insurance = false;
+    this.customPurpose = '';
+    this.error = null;
+    localStorage.removeItem('loanDetails');
+    localStorage.removeItem('loanSimulationData');
+    sessionStorage.removeItem('selectedOffer');
+    sessionStorage.removeItem('loanContext');
+    sessionStorage.removeItem('tempContext');
+    console.log('Reset loan simulation form and storage');
+}
 
   // Generic field update handler
   updateField(field: keyof LoanSimulationComponent, event: Event): void {
@@ -203,7 +220,7 @@ export class LoanSimulationComponent implements OnInit, AfterViewInit {
       purchasePurpose: this.purchasePurpose === 'other' && this.customPurpose 
         ? this.customPurpose 
         : this.purchasePurpose,
-      insurance: this.insurance ? 'yes' : 'no'
+      insurance: this.insurance
     };
   }
 

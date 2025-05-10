@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild, ElementRef, OnDestroy } from '@angular/core';
 import { LoanApplicationService } from '../../services/loan-application.service';
 import { AuthService } from '../../services/auth.service';
 import { Router, RouterModule } from '@angular/router';
@@ -6,17 +6,25 @@ import { animate, state, style, transition, trigger } from '@angular/animations'
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { PdfViewerModule } from 'ng2-pdf-viewer';
+import { Subscription, Observable, Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
+
+declare const SignaturePad: any; // From signature_pad
+declare const PDFLib: any; // From pdf-lib.js
 
 interface Document {
   type: string;
-  fileName: string;
+  fileName?: string;
   fileUrl: string;
   uploadedAt?: string;
+  originalName?: string;
 }
 
 interface LoanApplication {
-  id: number;
-  status: 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'ADDITIONAL_INFO_REQUIRED' | 'CONTRACT_PENDING';
+  id?: number;
+  applicationId?: number;
+  status: 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'ADDITIONAL_INFO_REQUIRED' | 'SIGNED';
   submissionDate: string;
   loanAmount: number;
   interestRate: number;
@@ -25,55 +33,84 @@ interface LoanApplication {
   totalRepayment: number;
   bankName: string;
   fullName?: string;
+  userName?: string;
+  userEmail?: string;
   documents?: Document[];
   lastUpdated?: string;
-  reviewComments?: string;
+  rejectionReason?: string;
+  contractDocumentUrl?: string;
   isExpanded?: boolean;
-  contractUrl?: string;
+  personalInfo?: any;
+  employmentInfo?: any;
+  financialInfo?: any;
+  signedContractInfo?: any;
+  loanSimulation?: any;
+  selectedOffer?: any;
 }
 
 @Component({
   selector: 'app-applications',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, PdfViewerModule],
   templateUrl: './applications.component.html',
   styleUrls: ['./applications.component.css'],
   providers: [DatePipe],
   animations: [
     trigger('detailExpand', [
-      state('collapsed', style({height: '0px', minHeight: '0', opacity: 0})),
-      state('expanded', style({height: '*', opacity: 1})),
+      state('collapsed', style({ height: '0px', minHeight: '0', opacity: 0 })),
+      state('expanded', style({ height: '*', opacity: 1 })),
       transition('expanded <=> collapsed', animate('300ms cubic-bezier(0.4, 0.0, 0.2, 1)')),
     ]),
     trigger('statusChange', [
       transition('* => *', [
         style({ opacity: 0.5, transform: 'scale(0.95)' }),
-        animate('300ms ease-out', style({ opacity: 1, transform: 'scale(1)' }))
-      ])
-    ])
-  ]
+        animate('300ms ease-out', style({ opacity: 1, transform: 'scale(1)' })),
+      ]),
+    ]),
+    trigger('modal', [
+      state('open', style({ opacity: 1, transform: 'scale(1)' })),
+      state('closed', style({ opacity: 0, transform: 'scale(0.95)', display: 'none' })),
+      transition('open <=> closed', animate('300ms ease-in-out')),
+    ]),
+    trigger('fadeIn', [
+      transition(':enter', [
+        style({ opacity: 0, transform: 'translateY(10px)' }),
+        animate('500ms ease-out', style({ opacity: 1, transform: 'translateY(0)' })),
+      ]),
+    ]),
+  ],
 })
-export class ApplicationsComponent implements OnInit {
+export class ApplicationsComponent implements OnInit, OnDestroy {
   applications: LoanApplication[] = [];
   isLoading = true;
   expandedApplication: LoanApplication | null = null;
+  showSignModal = false;
+  selectedApplication: LoanApplication | null = null;
+  pdfSrc: string | null | undefined = null;
+  pdfBlob: Blob | null = null;
+  signaturePad: any;
+  isSigning = false;
+  private userSub: Subscription | null = null;
+  private destroy$ = new Subject<void>();
 
-  statusIcons = {
+  @ViewChild('signatureCanvas', { static: false }) signatureCanvas!: ElementRef<HTMLCanvasElement>;
+
+  statusIcons: { [key in LoanApplication['status']]: string } = {
     SUBMITTED: 'far fa-paper-plane text-blue-500',
     UNDER_REVIEW: 'fas fa-search-dollar text-purple-500 animate-pulse',
     APPROVED: 'fas fa-check-circle text-green-500',
     REJECTED: 'fas fa-times-circle text-red-500',
     ADDITIONAL_INFO_REQUIRED: 'fas fa-info-circle text-amber-500',
-    CONTRACT_PENDING: 'fas fa-file-signature text-indigo-500'
+    SIGNED: 'fas fa-file-signature text-blue-600',
   };
 
-  statusColors = {
+  statusColors: { [key in LoanApplication['status']]: string } = {
     SUBMITTED: 'bg-blue-100 text-blue-800',
     UNDER_REVIEW: 'bg-purple-100 text-purple-800',
     APPROVED: 'bg-green-100 text-green-800',
     REJECTED: 'bg-red-100 text-red-800',
     ADDITIONAL_INFO_REQUIRED: 'bg-amber-100 text-amber-800',
-    CONTRACT_PENDING: 'bg-indigo-100 text-indigo-800'
+    SIGNED: 'bg-blue-100 text-blue-800',
   };
 
   constructor(
@@ -82,36 +119,98 @@ export class ApplicationsComponent implements OnInit {
     private router: Router,
     private snackBar: MatSnackBar,
     private datePipe: DatePipe
-  ) {}
+  ) {
+    this.loanAppService = loanAppService as LoanApplicationService & {
+      getDocument: (filename: string) => Observable<Blob>;
+    };
+  }
 
   ngOnInit(): void {
-    this.loadApplications();
+    (window as any).pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.worker.min.js';
+    this.userSub = this.authService.currentUser.subscribe(user => {
+      if (user && this.authService.isAuthenticated()) {
+        this.loadApplications();
+        this.loanAppService.startPolling();
+        this.loanAppService.applicationData$.pipe(takeUntil(this.destroy$)).subscribe(data => {
+          if (data.submissions) {
+            this.applications = (data.submissions as LoanApplication[])
+              .filter((app: LoanApplication) => ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'ADDITIONAL_INFO_REQUIRED'].includes(app.status))
+              .map((app: LoanApplication) => ({
+                id: app.applicationId || app.id,
+                status: app.status || 'SUBMITTED',
+                submissionDate: app.submissionDate,
+                loanAmount: app.loanAmount,
+                interestRate: app.interestRate,
+                monthlyPayment: app.monthlyPayment,
+                repaymentPeriod: app.repaymentPeriod,
+                totalRepayment: app.totalRepayment,
+                bankName: app.bankName,
+                fullName: app.fullName || app.userName,
+                documents: this.extractDocuments(app),
+                lastUpdated: app.lastUpdated || app.submissionDate,
+                rejectionReason: app.rejectionReason || '',
+                contractDocumentUrl: app.contractDocumentUrl,
+                isExpanded: this.applications.find((a: LoanApplication) => a.id === app.applicationId)?.isExpanded || false,
+              }))
+              .sort((a: LoanApplication, b: LoanApplication) =>
+                new Date(b.submissionDate).getTime() - new Date(a.submissionDate).getTime()
+              );
+            if (data.submissions.some((app: LoanApplication) => app.status === 'SIGNED')) {
+              this.snackBar.open('A signed application has been moved to Archive.', 'View Archive', {
+                duration: 5000,
+                panelClass: ['success-snackbar'],
+              }).onAction().subscribe(() => {
+                this.router.navigate(['/user-dashboard/customer-archive']);
+              });
+            }
+            console.log('Updated applications from polling:', this.applications);
+          }
+        });
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.userSub) {
+      this.userSub.unsubscribe();
+    }
+    this.loanAppService.stopPolling();
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   loadApplications(): void {
     this.isLoading = true;
     this.loanAppService.getAllSubmissions().subscribe({
       next: (response: any) => {
-        if (response.data && Array.isArray(response.data)) {
-          this.applications = response.data.map((appData: any) => ({
-            id: appData.applicationId,
-            status: appData.status || 'SUBMITTED',
-            submissionDate: appData.submissionDate,
-            loanAmount: appData.loanAmount,
-            interestRate: appData.interestRate,
-            monthlyPayment: appData.monthlyPayment,
-            repaymentPeriod: appData.repaymentPeriod,
-            totalRepayment: appData.totalRepayment,
-            bankName: appData.bankName,
-            fullName: appData.fullName || appData.userName,
-            documents: this.extractDocuments(appData),
-            lastUpdated: appData.lastUpdated || appData.submissionDate,
-            reviewComments: appData.reviewComments,
-            contractUrl: appData.contractUrl,
-            isExpanded: false
-          })).sort((a: LoanApplication, b: LoanApplication) => 
-            new Date(b.submissionDate).getTime() - new Date(a.submissionDate).getTime()
-          );
+        if (Array.isArray(response.data)) {
+          this.applications = response.data
+            .filter((app: LoanApplication) => ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'ADDITIONAL_INFO_REQUIRED'].includes(app.status))
+            .map((appData: LoanApplication) => ({
+              id: appData.applicationId || appData.id,
+              status: appData.status || 'SUBMITTED',
+              submissionDate: appData.submissionDate,
+              loanAmount: appData.loanAmount,
+              interestRate: appData.interestRate,
+              monthlyPayment: appData.monthlyPayment,
+              repaymentPeriod: appData.repaymentPeriod,
+              totalRepayment: appData.totalRepayment,
+              bankName: appData.bankName,
+              fullName: appData.fullName || appData.userName,
+              documents: this.extractDocuments(appData),
+              lastUpdated: appData.lastUpdated || appData.submissionDate,
+              rejectionReason: appData.rejectionReason || '',
+              contractDocumentUrl: appData.contractDocumentUrl,
+              isExpanded: false,
+            }))
+            .sort((a: LoanApplication, b: LoanApplication) =>
+              new Date(b.submissionDate).getTime() - new Date(a.submissionDate).getTime()
+            );
+          console.log('Loaded applications:', this.applications);
+        } else {
+          console.warn('Invalid response format:', response);
+          this.applications = [];
         }
         this.isLoading = false;
       },
@@ -119,27 +218,34 @@ export class ApplicationsComponent implements OnInit {
         console.error('Failed to load applications:', err);
         this.snackBar.open('Failed to load applications. Please try again.', 'Close', {
           duration: 5000,
-          panelClass: ['error-snackbar']
+          panelClass: ['error-snackbar'],
         });
         this.isLoading = false;
-      }
+      },
     });
   }
 
   private extractDocuments(appData: any): Document[] {
     const documents: Document[] = [];
-    
-    if (!appData.stepData) return documents;
-
+    if (!appData.stepData) {
+      if (appData.contractDocumentUrl) {
+        documents.push({
+          type: 'Contract',
+          fileName: 'Loan Contract',
+          fileUrl: appData.contractDocumentUrl,
+          uploadedAt: appData.lastUpdated,
+        });
+      }
+      return documents;
+    }
     try {
       const docTypes = [
         { key: 'idCardMetadata', name: 'ID Document' },
         { key: 'payslipMetadata', name: 'Payslip' },
-        { key: 'bankStatementMetadata', name: 'Bank Statement' }
+        { key: 'bankStatementMetadata', name: 'Bank Statement' },
+        { key: 'signedContractMetadata', name: 'Signed Contract' },
       ];
-
       const stepData = appData.stepData;
-      
       docTypes.forEach(docType => {
         const stepNum = docTypes.indexOf(docType) + 1;
         const step = stepData[`step${stepNum}`];
@@ -150,20 +256,27 @@ export class ApplicationsComponent implements OnInit {
               type: docType.name,
               fileName: metadata.fileName,
               fileUrl: metadata.fileUrl,
-              uploadedAt: metadata.uploadedAt || metadata.uploadDate
+              uploadedAt: metadata.uploadedAt || metadata.uploadDate,
             });
           }
         }
       });
+      if (appData.contractDocumentUrl) {
+        documents.push({
+          type: 'Contract',
+          fileName: 'Loan Contract',
+          fileUrl: appData.contractDocumentUrl,
+          uploadedAt: appData.lastUpdated,
+        });
+      }
     } catch (e) {
       console.error('Error extracting documents:', e);
     }
-
     return documents;
   }
 
   toggleExpand(application: LoanApplication): void {
-    this.applications.forEach(app => {
+    this.applications.forEach((app: LoanApplication) => {
       if (app !== application) {
         app.isExpanded = false;
       }
@@ -173,18 +286,23 @@ export class ApplicationsComponent implements OnInit {
   }
 
   formatDate(dateString: string | undefined): string {
-    if (!dateString) return '';
-    return this.datePipe.transform(dateString, 'mediumDate') || '';
+    if (!dateString) return 'Not provided';
+    return this.datePipe.transform(dateString, 'mediumDate') || 'Not provided';
   }
 
-  getStatusDisplay(status: string): string {
-    const statusMap: Record<string, string> = {
+  formatTimestamp(dateString: string | undefined): string {
+    if (!dateString) return 'Not provided';
+    return this.datePipe.transform(dateString, 'MMM d, yyyy, h:mm a') || 'Not provided';
+  }
+
+  getStatusDisplay(status: LoanApplication['status']): string {
+    const statusMap: Record<LoanApplication['status'], string> = {
       SUBMITTED: 'Submitted',
       UNDER_REVIEW: 'Under Review',
       APPROVED: 'Approved',
       REJECTED: 'Rejected',
       ADDITIONAL_INFO_REQUIRED: 'Info Required',
-      CONTRACT_PENDING: 'Sign Contract'
+      SIGNED: 'Signed',
     };
     return statusMap[status] || status;
   }
@@ -193,53 +311,193 @@ export class ApplicationsComponent implements OnInit {
     if (!url) {
       this.snackBar.open('Document not available', 'Close', {
         duration: 3000,
-        panelClass: ['error-snackbar']
+        panelClass: ['error-snackbar'],
       });
       return;
     }
-  
-    // Handle different URL cases
     let finalUrl = url;
-  
-    // Case 1: If URL is just a filename (no path)
     if (!url.includes('/') && !url.startsWith('http')) {
       finalUrl = `http://localhost:9090/api/loan-applications/documents/${url}`;
-    }
-    // Case 2: If URL starts with /uploads (relative path)
-    else if (url.startsWith('/uploads/')) {
+    } else if (url.startsWith('/uploads/')) {
       finalUrl = `http://localhost:9090/api/loan-applications/documents/${url.split('/uploads/')[1]}`;
     }
-    // Case 3: If URL is already complete (absolute URL)
-    
-    window.open(finalUrl, '_blank');
+    this.loanAppService.getDocument(finalUrl.split('/documents/')[1]).subscribe({
+      next: (blob: Blob) => {
+        const blobUrl = window.URL.createObjectURL(blob);
+        window.open(blobUrl, '_blank');
+        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 10000);
+      },
+      error: (err: any) => {
+        console.error('Error viewing document:', err);
+        this.snackBar.open('Failed to load document. Please try again.', 'Close', {
+          duration: 3000,
+          panelClass: ['error-snackbar'],
+        });
+      },
+    });
   }
 
-  signContract(application: LoanApplication): void {
-    if (application.contractUrl) {
-      window.open(application.contractUrl, '_blank');
-    } else {
+  async signContract(application: LoanApplication): Promise<void> {
+    if (!application.contractDocumentUrl) {
       this.snackBar.open('Contract document not available yet', 'Close', {
         duration: 3000,
-        panelClass: ['warning-snackbar']
+        panelClass: ['warning-snackbar'],
       });
+      return;
+    }
+    this.selectedApplication = application;
+    const filename = application.contractDocumentUrl.split('/').pop() || '';
+    try {
+      const blob = await this.loanAppService.getDocument(filename).toPromise();
+      if (!blob) {
+        throw new Error('Failed to load contract PDF');
+      }
+      this.pdfBlob = blob;
+      this.pdfSrc = URL.createObjectURL(blob);
+      this.showSignModal = true;
+      setTimeout(() => {
+        if (this.signatureCanvas) {
+          const canvas = this.signatureCanvas.nativeElement;
+          this.signaturePad = new SignaturePad(canvas, {
+            backgroundColor: 'rgb(255, 255, 255)',
+            penColor: 'rgb(0, 0, 0)',
+          });
+          canvas.width = canvas.offsetWidth;
+          canvas.height = canvas.offsetHeight;
+        }
+      }, 0);
+    } catch (err) {
+      console.error('Error loading contract:', err);
+      this.snackBar.open('Failed to load contract. Please try again.', 'Close', {
+        duration: 3000,
+        panelClass: ['error-snackbar'],
+      });
+    }
+  }
+
+  clearSignature(): void {
+    if (this.signaturePad) {
+      this.signaturePad.clear();
+    }
+  }
+
+  async saveSignedContract(): Promise<void> {
+    if (!this.signaturePad || this.signaturePad.isEmpty()) {
+      this.snackBar.open('Please provide a signature', 'Close', {
+        duration: 3000,
+        panelClass: ['error-snackbar'],
+      });
+      return;
+    }
+    if (!this.pdfBlob || !this.selectedApplication) {
+      this.snackBar.open('Contract or application data missing', 'Close', {
+        duration: 3000,
+        panelClass: ['error-snackbar'],
+      });
+      return;
+    }
+    this.isSigning = true;
+    try {
+      const signatureDataUrl = this.signaturePad.toDataURL('image/png');
+      const signatureImg = await fetch(signatureDataUrl).then(res => res.blob());
+      const pdfBytes = await this.pdfBlob.arrayBuffer();
+      const pdfDoc = await PDFLib.PDFDocument.load(pdfBytes);
+      const pages = pdfDoc.getPages();
+      const lastPage = pages[pages.length - 1];
+      const { width, height } = lastPage.getSize();
+      console.log('Page dimensions:', { width, height });
+      const signatureImage = await pdfDoc.embedPng(signatureDataUrl);
+      const signatureDims = signatureImage.scale(0.3);
+      let signatureX = 150;
+      let signatureY = height - 100; // Adjusted to 100px from bottom for closer alignment
+      let fieldHeight = 50;
+      try {
+        const form = pdfDoc.getForm();
+        const signatureField = form.getField('BorrowerSignature');
+        if (signatureField && typeof signatureField.getWidgets === 'function') {
+          const fieldWidgets = signatureField.getWidgets();
+          if (fieldWidgets.length > 0) {
+            const widget = fieldWidgets[0];
+            const rect = widget.Rect;
+            signatureX = rect.x + (rect.width - signatureDims.width) / 2;
+            signatureY = rect.y + (rect.height - signatureDims.height) / 2;
+            fieldHeight = rect.height;
+            console.log('Signature field found:', { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+          } else {
+            console.warn('No widgets found for BorrowerSignature field');
+          }
+        } else {
+          console.warn('BorrowerSignature field not found or getWidgets unavailable');
+        }
+      } catch (e) {
+        console.warn('Error accessing signature field, using fallback coordinates:', e);
+      }
+      console.log('Signature placed at:', { x: signatureX, y: signatureY, width: signatureDims.width, height: signatureDims.height });
+      const maxSignatureHeight = fieldHeight * 0.8;
+      if (signatureDims.height > maxSignatureHeight) {
+        const scale = maxSignatureHeight / signatureDims.height;
+        signatureDims.width *= scale;
+        signatureDims.height = maxSignatureHeight;
+      }
+      lastPage.drawImage(signatureImage, {
+        x: signatureX,
+        y: signatureY,
+        width: signatureDims.width,
+        height: signatureDims.height,
+      });
+      const modifiedPdfBytes = await pdfDoc.save();
+      const signedPdfBlob = new Blob([modifiedPdfBytes], { type: 'application/pdf' });
+      const appId = this.selectedApplication.id || this.selectedApplication.applicationId || Date.now();
+      const signedPdfFile = new File([signedPdfBlob], `signed_contract_${appId}.pdf`, {
+        type: 'application/pdf',
+      });
+      await this.loanAppService.uploadSignedContract(signedPdfFile, Number(appId)).toPromise();
+      this.snackBar.open('Signed contract submitted successfully', 'Close', {
+        duration: 3000,
+        panelClass: ['success-snackbar'],
+      });
+      this.closeSignModal();
+      this.loadApplications();
+    } catch (err) {
+      console.error('Error signing contract:', err);
+      this.snackBar.open('Failed to sign contract. Please try again.', 'Close', {
+        duration: 3000,
+        panelClass: ['error-snackbar'],
+      });
+    } finally {
+      this.isSigning = false;
+    }
+  }
+
+  closeSignModal(): void {
+    this.showSignModal = false;
+    if (this.pdfSrc) {
+      URL.revokeObjectURL(this.pdfSrc);
+    }
+    this.pdfSrc = null;
+    this.pdfBlob = null;
+    this.selectedApplication = null;
+    if (this.signaturePad) {
+      this.signaturePad.clear();
+      this.signaturePad = null;
     }
   }
 
   downloadApplication(application: LoanApplication): void {
     this.snackBar.open('Download feature will be implemented soon', 'Close', {
-      duration: 3000
+      duration: 3000,
     });
   }
 
   reapply(application: LoanApplication): void {
     this.router.navigate(['/loan-simulation'], {
-      state: { previousApplication: application }
+      state: { previousApplication: application },
     });
   }
 
   uploadAdditionalDocuments(application: LoanApplication): void {
     this.router.navigate(['/loan-application/documents'], {
-      state: { applicationId: application.id }
+      state: { applicationId: application.id },
     });
   }
 
@@ -247,19 +505,29 @@ export class ApplicationsComponent implements OnInit {
     this.loadApplications();
     this.snackBar.open('Applications refreshed', 'Close', {
       duration: 2000,
-      panelClass: ['success-snackbar']
+      panelClass: ['success-snackbar'],
     });
   }
 
   getStatusProgress(application: LoanApplication): number {
-    const statusProgress = {
-        'SUBMITTED': 25,
-        'UNDER_REVIEW': 50,
-        'ADDITIONAL_INFO_REQUIRED': 50,
-        'CONTRACT_PENDING': 75,
-        'APPROVED': 100,
-        'REJECTED': 100
+    const statusProgress: Record<LoanApplication['status'], number> = {
+      SUBMITTED: 25,
+      UNDER_REVIEW: 50,
+      ADDITIONAL_INFO_REQUIRED: 50,
+      APPROVED: 75,
+      SIGNED: 100,
+      REJECTED: 100,
     };
     return statusProgress[application.status] || 0;
-}
+  }
+
+  formatCurrency(amount: number | undefined): string {
+    return amount != null
+      ? new Intl.NumberFormat('en-US', {
+          style: 'currency',
+          currency: 'USD',
+          minimumFractionDigits: 2,
+        }).format(amount)
+      : 'Not provided';
+  }
 }

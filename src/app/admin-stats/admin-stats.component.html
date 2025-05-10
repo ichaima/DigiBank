@@ -1,0 +1,125 @@
+<div class="min-h-screen bg-beige-50 p-6 {{ isDarkMode ? 'bg-navy-900 text-beige-100' : 'bg-beige-50 text-navy-800' }}">
+  <!-- Header -->
+  <div class="max-w-7xl mx-auto mb-8">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <h1 class="text-3xl font-bold" style="font-family: 'Playfair Display', serif;">
+        Application Performance Dashboard
+      </h1>
+      <button (click)="toggleDarkMode()" class="p-2 rounded-full {{ isDarkMode ? 'bg-navy-700 hover:bg-navy-600' : 'bg-beige-100 hover:bg-beige-200' }} transition-all" [attr.aria-label]="'Toggle dark mode'">
+        <i class="fas {{ isDarkMode ? 'fa-sun' : 'fa-moon' }} text-gold-400"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="max-w-7xl mx-auto">
+    <ng-container *ngIf="stats; else loadingTemplate">
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="relative group/tooltip p-6 rounded-2xl {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-white border-beige-200' }} border shadow-lg hover:bg-beige-100 transition-all transform hover:scale-105 stat-card"
+             @fadeIn>
+          <h3 class="text-sm font-semibold {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Total Users</h3>
+          <p class="text-2xl font-bold text-gold-500">{{ stats.totalUsers }}</p>
+          <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">
+            Total registered users
+          </span>
+        </div>
+        <div class="relative group/tooltip p-6 rounded-2xl {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-white border-beige-200' }} border shadow-lg hover:bg-beige-100 transition-all transform hover:scale-105 stat-card"
+             @fadeIn>
+          <h3 class="text-sm font-semibold {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Total Applications</h3>
+          <p class="text-2xl font-bold text-gold-500">{{ stats.totalLoanApplications }}</p>
+          <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">
+            Total loan applications submitted
+          </span>
+        </div>
+        <div class="relative group/tooltip p-6 rounded-2xl {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-white border-beige-200' }} border shadow-lg hover:bg-beige-100 transition-all transform hover:scale-105 stat-card"
+             @fadeIn>
+          <h3 class="text-sm font-semibold {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Under Review</h3>
+          <p class="text-2xl font-bold text-gold-500">{{ stats.pendingLoanApplications }}</p>
+          <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">
+            Applications pending review
+          </span>
+        </div>
+        <div class="relative group/tooltip p-6 rounded-2xl {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-white border-beige-200' }} border shadow-lg hover:bg-beige-100 transition-all transform hover:scale-105 stat-card"
+             @fadeIn>
+          <h3 class="text-sm font-semibold {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Total Feedback</h3>
+          <p class="text-2xl font-bold text-gold-500">{{ stats.totalFeedbackReports }}</p>
+          <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">
+            Total feedback reports received
+          </span>
+        </div>
+        <div class="relative group/tooltip p-6 rounded-2xl {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-white border-beige-200' }} border shadow-lg hover:bg-beige-100 transition-all transform hover:scale-105 stat-card"
+             @fadeIn>
+          <h3 class="text-sm font-semibold {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }}">Pending Feedback</h3>
+          <p class="text-2xl font-bold text-gold-500">{{ stats.pendingFeedbackReports }}</p>
+          <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-navy-800 text-beige-100 text-xs rounded py-1 px-2 whitespace-nowrap">
+            Feedback reports pending action
+          </span>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Loan Application Status Bar Chart -->
+        <div class="p-6 rounded-2xl {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-white border-beige-200' }} border shadow-lg chart-card" @fadeIn>
+          <h3 class="text-lg font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }} mb-4 text-center">Loan Application Statuses</h3>
+          <div class="chart-container mx-auto">
+            <canvas baseChart
+                    [data]="loanChartData"
+                    [options]="loanChartOptions"
+                    [type]="loanChartType"
+                    [plugins]="chartPlugins">
+            </canvas>
+          </div>
+        </div>
+        <!-- Feedback Report Status Pie Chart -->
+        <div class="p-6 rounded-2xl {{ isDarkMode ? 'bg-navy-800 border-navy-600' : 'bg-white border-beige-200' }} border shadow-lg chart-card" @fadeIn>
+          <h3 class="text-lg font-semibold {{ isDarkMode ? 'text-beige-100' : 'text-navy-800' }} mb-4 text-center">Feedback Report Statuses</h3>
+          <div class="chart-container mx-auto">
+            <canvas baseChart
+                    [data]="feedbackChartData"
+                    [options]="feedbackChartOptions"
+                    [type]="feedbackChartType"
+                    [plugins]="chartPlugins">
+            </canvas>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- Loading/Error Template -->
+    <ng-template #loadingTemplate>
+      <div class="text-center py-10">
+        <div class="mx-auto w-16 h-16 rounded-full {{ isDarkMode ? 'bg-navy-700' : 'bg-beige-100' }} flex items-center justify-center text-gold-400 mb-4">
+          <i class="fas fa-spinner fa-spin text-2xl"></i>
+        </div>
+        <h4 class="text-lg font-medium {{ isDarkMode ? 'text-beige-300' : 'text-slate-600' }} mb-1">
+          {{ error ? error : 'Loading stats...' }}
+        </h4>
+      </div>
+    </ng-template>
+  </div>
+</div>
+
+<style>
+@keyframes glow {
+  0% { box-shadow: 0 0 5px rgba(217, 119, 6, 0.3); }
+  50% { box-shadow: 0 0 15px rgba(217, 119, 6, 0.6); }
+  100% { box-shadow: 0 0 5px rgba(217, 119, 6, 0.3); }
+}
+@keyframes fadeIn {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.stat-card, .chart-card {
+  animation: fadeIn 0.5s ease-in-out;
+}
+.stat-card:hover, .chart-card:hover {
+  animation: glow 1.5s infinite;
+}
+.chart-container {
+  width: 350px;
+  height: 180px;
+  max-width: 100%;
+}
+</style>

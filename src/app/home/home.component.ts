@@ -1,13 +1,15 @@
 import { Component, HostListener } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { trigger, state, style, animate, transition } from '@angular/animations';
 import { AuthService } from '../services/auth.service';
+import { ReportService } from '../services/report.service';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterModule, CommonModule],
+  imports: [RouterModule, CommonModule, FormsModule],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.css'],
   animations: [
@@ -61,6 +63,12 @@ import { AuthService } from '../services/auth.service';
         style({ opacity: 0, transform: 'scale(0.95)' }),
         animate('400ms ease-out', style({ opacity: 1, transform: 'scale(1)' }))
       ])
+    ]),
+    trigger('modalAnimation', [
+      state('open', style({ opacity: 1, transform: 'scale(1)' })),
+      state('closed', style({ opacity: 0, transform: 'scale(0.95)' })),
+      transition('closed => open', animate('200ms ease-in')),
+      transition('open => closed', animate('200ms ease-out'))
     ])
   ]
 })
@@ -69,7 +77,11 @@ export class HomeComponent {
   userName: string = 'User';
   showDropdown: boolean = false;
   isScrolled: boolean = false;
-  mobileMenuOpen: boolean = false; // Added mobile menu state
+  mobileMenuOpen: boolean = false;
+  showFeedbackModal: boolean = false;
+  feedback: { userName?: string, email?: string, issue: string } = { issue: '' };
+  feedbackError: string = '';
+  feedbackSuccess: string = '';
   faqs: { question: string, answer: string, isOpen: boolean }[] = [
     { 
       question: 'How do I apply for a personal loan?', 
@@ -88,7 +100,10 @@ export class HomeComponent {
     }
   ];
 
-  constructor(private authService: AuthService) {
+  constructor(
+    private authService: AuthService,
+    private reportService: ReportService
+  ) {
     this.checkLoginStatus();
   }
 
@@ -97,26 +112,26 @@ export class HomeComponent {
     this.isScrolled = window.scrollY > 50;
   }
 
-  // Added mobile menu toggle function
   toggleMobileMenu() {
     this.mobileMenuOpen = !this.mobileMenuOpen;
   }
 
-  // Added scroll to function
   scrollTo(sectionId: string) {
     const element = document.getElementById(sectionId);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
       if (this.mobileMenuOpen) {
-        this.mobileMenuOpen = false; // Close mobile menu after navigation
+        this.mobileMenuOpen = false;
       }
     }
   }
 
   checkLoginStatus() {
-    this.isLoggedIn = this.authService.isAuthenticated(false); // No redirect
+    this.isLoggedIn = this.authService.isAuthenticated(false);
     if (this.isLoggedIn) {
       this.userName = this.authService.currentUserValue?.username || 'User';
+      this.feedback.userName = this.authService.currentUserValue?.username;
+      this.feedback.email = this.authService.currentUserValue?.email;
     }
   }
 
@@ -128,9 +143,60 @@ export class HomeComponent {
     this.authService.logout();
     this.isLoggedIn = false;
     this.showDropdown = false;
+    this.feedback = { issue: '' };
   }
 
   toggleFaq(index: number) {
     this.faqs[index].isOpen = !this.faqs[index].isOpen;
+  }
+
+  openFeedbackModal() {
+    console.log('openFeedbackModal called'); // Debug log
+    this.showFeedbackModal = true;
+    this.feedbackError = '';
+    this.feedbackSuccess = '';
+    if (this.isLoggedIn) {
+      const user = this.authService.currentUserValue;
+      this.feedback.userName = user?.username;
+      this.feedback.email = user?.email;
+    } else {
+      this.feedback = { issue: '' };
+    }
+  }
+
+  closeFeedbackModal() {
+    this.showFeedbackModal = false;
+    this.feedbackError = '';
+    this.feedbackSuccess = '';
+  }
+
+  submitFeedback() {
+    if (!this.feedback.issue.trim()) {
+      this.feedbackError = 'Please describe the issue.';
+      return;
+    }
+
+    const reportData: any = {
+      issue: this.feedback.issue.trim()
+    };
+    if (this.isLoggedIn) {
+      reportData.userId = this.authService.getUserId();
+      reportData.userName = this.feedback.userName;
+      reportData.email = this.feedback.email;
+    } else {
+      reportData.userName = this.feedback.userName || 'Anonymous';
+      reportData.email = this.feedback.email || null;
+    }
+
+    this.reportService.submitReport(reportData).subscribe({
+      next: () => {
+        this.feedbackSuccess = 'Thank you! Your feedback has been submitted.';
+        this.feedback = { issue: '' };
+        setTimeout(() => this.closeFeedbackModal(), 2000);
+      },
+      error: (err) => {
+        this.feedbackError = err.message || 'Failed to submit feedback. Please try again.';
+      }
+    });
   }
 }
