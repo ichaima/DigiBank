@@ -1,6 +1,7 @@
 package com.example.digibank.models;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
@@ -9,8 +10,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Document(collection = "user_sessions")
+@CompoundIndex(name = "unique_user_id", def = "{'user_id': 1}", unique = true)
 public class UserSession {
-
     @Id
     private String id;
 
@@ -69,7 +70,6 @@ public class UserSession {
         }
     }
 
-
     // Getters and Setters
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -112,4 +112,7 @@ public class UserSession {
 
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    public Boolean getIsActive() { return isActive; }
+    public void setIsActive(Boolean isActive) { this.isActive = isActive; }
 }

@@ -22,7 +22,7 @@ public class LoanOfferController {
         @PathVariable double loanAmount,
         @PathVariable int repaymentPeriod,
         @PathVariable double monthlyIncome,
-        @PathVariable String insurance
+        @PathVariable boolean insurance
     ) {
         return loanOfferService.generateOffers(loanAmount, repaymentPeriod, monthlyIncome, insurance);
     }

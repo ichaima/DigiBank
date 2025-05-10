@@ -68,4 +68,19 @@ public class LoanApplication {
 
     @Column(name = "bank_name")
     private String bankName;
+
+    @Column(name = "contract_document_url")
+    private String contractDocumentUrl;  // Stores URL to the signed contract
+    
+    @Column(name = "rejection_reason", columnDefinition = "TEXT")
+    private String rejectionReason;  // Detailed reason for rejection
+    
+    @Column(name = "agent_notes", columnDefinition = "TEXT")
+    private String agentNotes;  // Internal notes from the agent
+    
+    @Column(name = "processed_by")
+    private String processedBy;  // Stores agent's user ID
+    
+    @Column(name = "processed_at")
+    private LocalDateTime processedAt;  // When action was taken
 }

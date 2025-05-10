@@ -15,7 +15,7 @@ public class LoanOfferService {
         this.loanOfferRepository = loanOfferRepository;
     }
 
-    public List<LoanOffer> generateOffers(double loanAmount, int repaymentPeriod, double monthlyIncome, String insurance) {
+    public List<LoanOffer> generateOffers(double loanAmount, int repaymentPeriod, double monthlyIncome, boolean insurance) {
         // Constraint enforcement
         if (loanAmount > 25000 || repaymentPeriod > 36) {
             throw new IllegalArgumentException("Invalid input: max loan amount is 25,000 and max repayment period is 36 months.");
@@ -37,7 +37,7 @@ public class LoanOfferService {
             interestRate += 1.0;
         }
     
-        if (insurance.equalsIgnoreCase("yes")) {
+        if (insurance) {  // Fixed: Use boolean check
             interestRate -= 0.5;
         }
 

@@ -7,7 +7,7 @@ public class LoanSimulationRequest {
     private double loanAmount;
     private String repaymentPeriod;  // Needs to be converted to int
     private double monthlyIncome;
-    private String insurance;  // "yes" or "no"
+    private boolean insurance;  // "yes" or "no"
 
     public double getLoanAmount() {
         return loanAmount;
@@ -21,7 +21,7 @@ public class LoanSimulationRequest {
         return monthlyIncome;
     }
 
-    public String getInsurance() {
+    public boolean getInsurance() {
         return insurance;
     }
 }

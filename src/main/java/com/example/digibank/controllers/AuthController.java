@@ -28,7 +28,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Base64; 
+import java.util.Base64;
+import java.util.Collections;
+
 import com.fasterxml.jackson.databind.JsonNode; 
 import com.fasterxml.jackson.databind.ObjectMapper; 
 
@@ -181,53 +183,81 @@ public class AuthController {
         }
     }
 
+    private List<String> getUserRoles(String accessToken) {
+        try {
+            String[] chunks = accessToken.split("\\.");
+            Base64.Decoder decoder = Base64.getUrlDecoder();
+            String payload = new String(decoder.decode(chunks[1]), StandardCharsets.UTF_8);
+    
+            JsonNode jsonNode = objectMapper.readTree(payload);
+            JsonNode realmAccess = jsonNode.get("realm_access");
+            if (realmAccess != null) {
+                JsonNode rolesNode = realmAccess.get("roles");
+                if (rolesNode != null && rolesNode.isArray()) {
+                    List<String> roles = new ArrayList<>();
+                    for (JsonNode role : rolesNode) {
+                        roles.add(role.asText());
+                    }
+                    return roles;
+                }
+            }
+            return Collections.emptyList();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to extract roles from token", e);
+        }
+    }
+
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> login(@Valid @RequestBody LoginRequest request) {
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-
+    
             MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
             body.add("grant_type", "password");
             body.add("client_id", clientId);
             body.add("username", request.getUsername());
             body.add("password", request.getPassword());            
-
+    
             HttpEntity<MultiValueMap<String, String>> entity = new HttpEntity<>(body, headers);
-
+    
             ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
                 keycloakServerUrl + "/realms/" + realm + "/protocol/openid-connect/token",
                 HttpMethod.POST,
                 entity,
                 new ParameterizedTypeReference<>() {}
             );
-
+    
             if (response.getStatusCode() == HttpStatus.OK) {
                 Map<String, Object> responseData = response.getBody();
-
+    
                 if (responseData == null || !responseData.containsKey("access_token")) {
                     return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(Map.of("status", "error", "message", "Invalid login response from Keycloak"));
                 }
-
+    
                 String accessToken = (String) responseData.get("access_token");
                 String keycloakId = extractUserIdFromToken(accessToken);
-
+                
+                // NEW: Extract user roles from the access token
+                List<String> roles = getUserRoles(accessToken);
+                boolean isBankAgent = roles.contains("bank_agent");
+    
                 if (keycloakId == null) {
                     return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(Map.of("status", "error", "message", "UserId could not be extracted"));
                 }
-
+    
                 Optional<User> userOpt = userRepository.findByKeycloakId(keycloakId);
                 if (userOpt.isEmpty()) {
                     return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(Map.of("status", "error", "message", "User not found in database"));
                 }
                 User user = userOpt.get();
-
+    
                 UserSession session = userSessionRepository.findLatestByUserId(keycloakId)
                 .orElseGet(() -> new UserSession(keycloakId, null, null, "DRAFT"));
-
+    
                 boolean isLoanApplication = request.getSelectedOffer() != null || request.getTempSessionId() != null;
                 if (isLoanApplication) {
                     // Check for tempSessionId
@@ -235,7 +265,7 @@ public class AuthController {
                         Optional<TempSession> tempSessionOpt = tempSessionRepository.findById(request.getTempSessionId());
                         if (tempSessionOpt.isPresent()) {
                             TempSession tempSession = tempSessionOpt.get();
-                            session.mergeFrom(tempSession); // Use the new merge method
+                            session.mergeFrom(tempSession);
                             tempSessionRepository.deleteByIdWithLogging(request.getTempSessionId());
                         }
                     }
@@ -249,11 +279,11 @@ public class AuthController {
                     session.setApplicationStatus("DRAFT");
                     userSessionRepository.save(session);
                 }
-
+    
                 Map<String, Object> responseBody = new HashMap<>();
                 responseBody.put("status", "success");
                 responseBody.put("message", "Login successful");
-
+    
                 Map<String, Object> responseDataMap = new HashMap<>();
                 responseDataMap.put("access_token", accessToken);
                 responseDataMap.put("refresh_token", responseData.get("refresh_token"));
@@ -261,18 +291,21 @@ public class AuthController {
                 responseDataMap.put("userId", keycloakId);
                 responseDataMap.put("firstName", user.getFirstName());
                 responseDataMap.put("lastName", user.getLastName());
-
+                // NEW: Add roles information to the response
+                responseDataMap.put("roles", roles);
+                responseDataMap.put("isBankAgent", isBankAgent);
+    
                 if (isLoanApplication) {
                     responseDataMap.put("isLoanApplication", true);
                     responseDataMap.put("shouldContinueLoan", true);
                     responseDataMap.put("sessionId", session.getId());
                 }
-
+    
                 responseBody.put("data", responseDataMap);
-
+    
                 return ResponseEntity.ok(responseBody);
             }
-
+    
             return ResponseEntity.status(response.getStatusCode())
                 .body(Map.of("status", "error", "message", "Login failed"));
         } catch (Exception e) {

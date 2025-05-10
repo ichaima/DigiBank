@@ -37,4 +37,5 @@ public interface UserSessionRepository extends MongoRepository<UserSession, Stri
     // Replace the ambiguous findOneByUserId with this explicit query
     @Query(value = "{'userId': ?0}", sort = "{'createdAt': -1}")
     Optional<UserSession> findLatestByUserId(String userId);
+    Optional<UserSession> findByUserId(String userId);
 }
