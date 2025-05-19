@@ -35,39 +35,60 @@
         </div>
       </div>
       
-      <!-- Loan Calculator Preview -->
-      <div class="mt-16 relative">
-        <div class="absolute -left-20 top-1/4 w-64 h-64 rounded-full bg-gold-400 opacity-10 blur-3xl"></div>
-        <div class="absolute -right-20 top-1/2 w-64 h-64 rounded-full bg-gold-400 opacity-10 blur-3xl"></div>
-        
-        <div class="relative max-w-4xl mx-auto bg-white bg-opacity-10 backdrop-blur-lg rounded-2xl p-8 border border-white border-opacity-20 shadow-2xl">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="bg-white bg-opacity-5 rounded-xl p-6 border border-white border-opacity-10">
-              <label class="block text-beige-200 mb-4">Loan Amount</label>
-              <input type="range" min="1000" max="25000" value="10000" step="500" class="w-full accent-gold-400 mb-4">
-              <div class="flex justify-between items-center">
-                <span class="text-3xl font-bold text-gold-300">$10,000</span>
-                <span class="text-beige-200">$1K - $25K</span>
+        <!-- Enhanced Static Loan Information Preview -->
+        <div class="mt-16 relative">
+          <!-- Background glow effects -->
+          <div class="absolute -left-20 top-1/4 w-64 h-64 rounded-full bg-gold-400 opacity-10 blur-3xl animate-pulse"></div>
+          <div class="absolute -right-20 top-1/2 w-64 h-64 rounded-full bg-gold-400 opacity-10 blur-3xl animate-pulse delay-300"></div>
+          
+          <div class="relative max-w-4xl mx-auto bg-white bg-opacity-5 backdrop-blur-lg rounded-2xl p-8 border border-white border-opacity-20 shadow-2xl hover:shadow-gold-400/10 transition-all duration-300">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <!-- Loan Amount Card -->
+              <div class="bg-white bg-opacity-5 rounded-xl p-6 border border-white border-opacity-10 hover:bg-opacity-10 transition-all duration-200 group">
+                <label class="block text-beige-200 mb-4 font-medium tracking-wide">Loan Amount Range</label>
+                <div class="relative w-full h-1.5 bg-gray-700 rounded-full mb-6 overflow-hidden">
+                  <div class="absolute inset-y-0 left-0 right-0 bg-gradient-to-r from-gold-400 to-gold-300 rounded-full"></div>
+                </div>
+                <div class="flex flex-col">
+                  <span class="text-3xl font-bold text-gold-300 mb-1">$1,000 - $25,000</span>
+                  <span class="text-beige-300 text-sm opacity-80 group-hover:opacity-100 transition-opacity">Flexible loan amounts</span>
+                </div>
+              </div>
+              
+              <!-- Repayment Terms Card -->
+              <div class="bg-white bg-opacity-5 rounded-xl p-6 border border-white border-opacity-10 hover:bg-opacity-10 transition-all duration-200 group">
+                <label class="block text-beige-200 mb-4 font-medium tracking-wide">Repayment Terms</label>
+                <div class="grid grid-cols-3 gap-2 mb-6">
+                  <div class="py-3 rounded-lg bg-gold-400/10 text-gold-300 text-center border border-gold-400/20">6 mo</div>
+                  <div class="py-3 rounded-lg bg-gold-400/10 text-gold-300 text-center border border-gold-400/20">24 mo</div>
+                  <div class="py-3 rounded-lg bg-gold-400/10 text-gold-300 text-center border border-gold-400/20">36 mo</div>
+                </div>
+                <div class="text-center text-beige-300 text-sm opacity-80 group-hover:opacity-100 transition-opacity">
+                  Choose terms that fit your budget
+                </div>
+              </div>
+              
+              <!-- Rates Card -->
+              <div class="bg-gradient-to-br from-gold-400 to-gold-300 rounded-xl p-6 text-navy-900 hover:shadow-lg hover:shadow-gold-400/20 transition-all duration-300">
+                <label class="block mb-3 font-medium tracking-wide">Competitive Rates</label>
+                <div class="text-4xl font-bold mb-2">5.99% - 24.99%</div>
+                <div class="text-sm font-medium mb-1">Representative Example:</div>
+                <div class="text-xs bg-white/20 rounded px-2 py-1 inline-block">
+                  $10,000 loan at 12.5% APR for 24 months = $473/month
+                </div>
               </div>
             </div>
-            <div class="bg-white bg-opacity-5 rounded-xl p-6 border border-white border-opacity-10">
-              <label class="block text-beige-200 mb-4">Repayment Term</label>
-              <div class="flex space-x-2 mb-4">
-                <button class="flex-1 py-2 rounded-md bg-gold-400 bg-opacity-20 text-gold-300">12 mo</button>
-                <button class="flex-1 py-2 rounded-md bg-gold-400 bg-opacity-10 hover:bg-opacity-20 text-gold-300">24 mo</button>
-                <button class="flex-1 py-2 rounded-md bg-gold-400 bg-opacity-10 hover:bg-opacity-20 text-gold-300">36 mo</button>
-              </div>
-              <div class="text-center text-beige-200">Flexible terms</div>
-            </div>
-            <div class="bg-gradient-to-br from-gold-400 to-gold-300 rounded-xl p-6 text-navy-800">
-              <label class="block mb-4 font-medium">Estimated Monthly Payment</label>
-              <div class="text-3xl font-bold mb-2">$302</div>
-              <div class="text-sm">APR from 5.99% to 24.99%</div>
+            
+            <!-- Disclaimer -->
+            <div class="mt-8 pt-6 border-t border-white/10 text-center">
+              <p class="text-beige-300/80 text-xs font-light tracking-wide">
+                All calculations are estimates. Actual terms may vary based on creditworthiness.<br>
+                Rates from 5.99% to 24.99% APR. Your exact rate depends on credit score and other factors.
+              </p>
             </div>
           </div>
         </div>
       </div>
-    </div>
   </section>
 
   <!-- Features Section -->
@@ -91,8 +112,7 @@
           <h3 class="text-xl font-semibold mb-3 text-navy-800">Lightning Fast</h3>
           <p class="text-slate-600 mb-4">Get a decision in minutes and funds as soon as the next business day.</p>
           <div class="flex items-center text-sm text-gold-500 font-medium">
-            <span>Learn more</span>
-            <i class="fas fa-arrow-right ml-2 transition-transform group-hover:translate-x-1"></i>
+
           </div>
         </div>
         <div class="bg-white p-8 rounded-xl shadow-md hover:shadow-xl transition-all duration-300 group" @featureAnimation>
@@ -102,8 +122,7 @@
           <h3 class="text-xl font-semibold mb-3 text-navy-800">Competitive Rates</h3>
           <p class="text-slate-600 mb-4">Low fixed rates with no hidden fees or prepayment penalties.</p>
           <div class="flex items-center text-sm text-gold-500 font-medium">
-            <span>See rates</span>
-            <i class="fas fa-arrow-right ml-2 transition-transform group-hover:translate-x-1"></i>
+
           </div>
         </div>
         <div class="bg-white p-8 rounded-xl shadow-md hover:shadow-xl transition-all duration-300 group" @featureAnimation>
@@ -113,8 +132,6 @@
           <h3 class="text-xl font-semibold mb-3 text-navy-800">Digital First</h3>
           <p class="text-slate-600 mb-4">Complete the entire process from your phone or computer.</p>
           <div class="flex items-center text-sm text-gold-500 font-medium">
-            <span>How it works</span>
-            <i class="fas fa-arrow-right ml-2 transition-transform group-hover:translate-x-1"></i>
           </div>
         </div>
       </div>
@@ -229,7 +246,7 @@
               <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="Michael T." class="w-full h-full object-cover">
             </div>
             <div class="ml-4">
-              <h4 class="font-semibold">Zied C.</h4>
+              <h4 class="font-semibold">Iyed B.</h4>
               <div class="flex text-gold-400">
                 <i class="fas fa-star"></i>
                 <i class="fas fa-star"></i>
@@ -240,7 +257,7 @@
             </div>
           </div>
           <p class="text-beige-200 italic">
-            "Consolidated my credit card debt at half the interest rate. The online dashboard makes managing payments a breeze."
+            "Consolidated my credit card debt at half the interest rate. The process was seamless from start to finish!"
           </p>
         </div>
         <div class="bg-white bg-opacity-10 backdrop-blur-lg p-8 rounded-xl hover:shadow-lg transition-all" @testimonialAnimation>

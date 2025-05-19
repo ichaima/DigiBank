@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { PdfViewerModule } from 'ng2-pdf-viewer';
 import { Subscription, Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
+import * as PDFLibNS from 'pdf-lib';
 
 declare const SignaturePad: any; // From signature_pad
 declare const PDFLib: any; // From pdf-lib.js
@@ -381,7 +382,7 @@ export class ApplicationsComponent implements OnInit, OnDestroy {
     }
   }
 
-  async saveSignedContract(): Promise<void> {
+async saveSignedContract(): Promise<void> {
     if (!this.signaturePad || this.signaturePad.isEmpty()) {
       this.snackBar.open('Please provide a signature', 'Close', {
         duration: 3000,
@@ -399,58 +400,143 @@ export class ApplicationsComponent implements OnInit, OnDestroy {
     this.isSigning = true;
     try {
       const signatureDataUrl = this.signaturePad.toDataURL('image/png');
-      const signatureImg = await fetch(signatureDataUrl).then(res => res.blob());
       const pdfBytes = await this.pdfBlob.arrayBuffer();
       const pdfDoc = await PDFLib.PDFDocument.load(pdfBytes);
       const pages = pdfDoc.getPages();
       const lastPage = pages[pages.length - 1];
       const { width, height } = lastPage.getSize();
-      console.log('Page dimensions:', { width, height });
+      console.log('Page dimensions:', { width, height, pageCount: pages.length });
+
       const signatureImage = await pdfDoc.embedPng(signatureDataUrl);
-      const signatureDims = signatureImage.scale(0.3);
-      let signatureX = 150;
-      let signatureY = height - 100; // Adjusted to 100px from bottom for closer alignment
+      let signatureX = 150; // Fallback X
+      let signatureY = height - 350; // Fallback Y (~350pt from bottom in iText Y, ~492 in PDFLib Y)
+      let fieldWidth = 200;
       let fieldHeight = 50;
+
+      // Try to get signature field coordinates
       try {
         const form = pdfDoc.getForm();
-        const signatureField = form.getField('BorrowerSignature');
-        if (signatureField && typeof signatureField.getWidgets === 'function') {
-          const fieldWidgets = signatureField.getWidgets();
-          if (fieldWidgets.length > 0) {
-            const widget = fieldWidgets[0];
-            const rect = widget.Rect;
-            signatureX = rect.x + (rect.width - signatureDims.width) / 2;
-            signatureY = rect.y + (rect.height - signatureDims.height) / 2;
-            fieldHeight = rect.height;
-            console.log('Signature field found:', { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+        let signatureField = form.getField('BorrowerSignature');
+
+        // Fallback: Check all form fields if BorrowerSignature not found
+        if (!signatureField) {
+          const allFields = form.getFields();
+          console.log('All form fields:', allFields.map((f: any) => f.getName()));
+          for (const field of allFields) {
+            if (field.getName().toLowerCase().includes('borrowersignature')) {
+              signatureField = field;
+              console.log('Found matching field:', field.getName());
+              break;
+            }
+          }
+        }
+
+        if (signatureField) {
+          console.log('Signature field details:', { name: signatureField.getName(), getWidgets: typeof signatureField.getWidgets });
+          if (typeof signatureField.getWidgets === 'function') {
+            const fieldWidgets = signatureField.getWidgets();
+            console.log('Found widgets for BorrowerSignature:', fieldWidgets.length);
+            for (const widget of fieldWidgets) {
+              const rect = widget.Rect;
+              const widgetPage = widget.P;
+              console.log('Widget details:', {
+                rect: rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null,
+                widgetPage: widgetPage ? pages.indexOf(widgetPage) + 1 : null
+              });
+              if (rect && widgetPage === lastPage) {
+                // Convert iText top-down Y to PDFLib bottom-up Y
+                const iTextYBottom = rect.y; // iText Y (top-down, 0 at top)
+                const iTextYTop = rect.y + rect.height;
+                const pdfLibYCenter = height - (iTextYBottom + rect.height / 2); // Center in field
+                signatureX = rect.x;
+                signatureY = pdfLibYCenter;
+                fieldWidth = rect.width;
+                fieldHeight = rect.height;
+                console.log('Signature field widget found on last page:', {
+                  fieldName: signatureField.getName(),
+                  iTextYBottom: iTextYBottom,
+                  iTextYTop: iTextYTop,
+                  pdfLibYBottom: height - iTextYTop,
+                  pdfLibYTop: height - iTextYBottom,
+                  pdfLibYCenter: pdfLibYCenter,
+                  x: rect.x,
+                  width: rect.width,
+                  height: rect.height,
+                  page: pages.indexOf(widgetPage) + 1
+                });
+                break; // Use the first valid widget on the last page
+              }
+            }
+            if (signatureX === 150 && signatureY === height - 350) {
+              console.warn('No valid widget found on last page, using fallback coordinates');
+            }
           } else {
-            console.warn('No widgets found for BorrowerSignature field');
+            // Fallback: Use field rectangle if widgets are unavailable
+            console.warn('getWidgets unavailable, attempting to use field rectangle');
+            const fieldDict = signatureField.getPdfObject();
+            const rect = fieldDict.getAsArray(PDFLib.PDFName.Rect);
+            if (rect && rect.size() === 4) {
+              const [x, yBottom, , yTop] = rect.toArray();
+              const iTextYBottom = yBottom; // iText Y (top-down)
+              const pdfLibYCenter = height - (iTextYBottom + fieldHeight / 2);
+              signatureX = x;
+              signatureY = pdfLibYCenter;
+              console.log('Using field rectangle coordinates:', {
+                fieldName: signatureField.getName(),
+                iTextYBottom: iTextYBottom,
+                iTextYTop: yTop,
+                pdfLibYCenter: pdfLibYCenter,
+                x: x,
+                width: fieldWidth,
+                height: fieldHeight,
+                page: pages.length
+              });
+            } else {
+              console.warn('No valid rectangle found for field, using fallback coordinates');
+            }
           }
         } else {
-          console.warn('BorrowerSignature field not found or getWidgets unavailable');
+          console.warn('BorrowerSignature field not found, using fallback coordinates');
         }
       } catch (e) {
-        console.warn('Error accessing signature field, using fallback coordinates:', e);
+        console.error('Error accessing signature field:', e);
+        console.warn('Using fallback coordinates');
       }
-      console.log('Signature placed at:', { x: signatureX, y: signatureY, width: signatureDims.width, height: signatureDims.height });
+
+      // Scale signature to fit within field (90% of field width, 80% of height)
+      const signatureDims = signatureImage.scale(0.3); // Initial scale
+      const maxSignatureWidth = fieldWidth * 0.9;
       const maxSignatureHeight = fieldHeight * 0.8;
-      if (signatureDims.height > maxSignatureHeight) {
-        const scale = maxSignatureHeight / signatureDims.height;
-        signatureDims.width *= scale;
-        signatureDims.height = maxSignatureHeight;
-      }
+      let scale = Math.min(maxSignatureWidth / signatureDims.width, maxSignatureHeight / signatureDims.height);
+      signatureDims.width *= scale;
+      signatureDims.height *= scale;
+
+      // Center signature horizontally and vertically
+      signatureX += (fieldWidth - signatureDims.width) / 2;
+      signatureY -= signatureDims.height / 2; // Adjust to center vertically in PDFLib Y-axis
+
+      console.log('Drawing signature at:', {
+        x: signatureX,
+        y: signatureY,
+        width: signatureDims.width,
+        height: signatureDims.height,
+        page: pages.length
+      });
+
       lastPage.drawImage(signatureImage, {
         x: signatureX,
         y: signatureY,
         width: signatureDims.width,
         height: signatureDims.height,
       });
+
       const modifiedPdfBytes = await pdfDoc.save();
       const signedPdfBlob = new Blob([modifiedPdfBytes], { type: 'application/pdf' });
       const appId = this.selectedApplication.id || this.selectedApplication.applicationId || Date.now();
       const signedPdfFile = new File([signedPdfBlob], `signed_contract_${appId}.pdf`, {
         type: 'application/pdf',
       });
+
       await this.loanAppService.uploadSignedContract(signedPdfFile, Number(appId)).toPromise();
       this.snackBar.open('Signed contract submitted successfully', 'Close', {
         duration: 3000,
@@ -467,9 +553,9 @@ export class ApplicationsComponent implements OnInit, OnDestroy {
     } finally {
       this.isSigning = false;
     }
-  }
+}
 
-  closeSignModal(): void {
+closeSignModal(): void {
     this.showSignModal = false;
     if (this.pdfSrc) {
       URL.revokeObjectURL(this.pdfSrc);
@@ -481,8 +567,7 @@ export class ApplicationsComponent implements OnInit, OnDestroy {
       this.signaturePad.clear();
       this.signaturePad = null;
     }
-  }
-
+}
   downloadApplication(application: LoanApplication): void {
     this.snackBar.open('Download feature will be implemented soon', 'Close', {
       duration: 3000,

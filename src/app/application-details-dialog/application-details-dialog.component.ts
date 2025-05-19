@@ -103,7 +103,16 @@ export class ApplicationDetailsDialog implements AfterViewInit, OnDestroy {
         data: this.pieChartData,
         options: {
           responsive: true,
-          plugins: { legend: { position: 'top', labels: { color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' } } },
+          plugins: {
+            legend: { position: 'top', labels: { color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' } },
+            tooltip: {
+              callbacks: {
+                label: function(context: any) {
+                  return `${context.label}: $${context.parsed.toFixed(2)}`;
+                }
+              }
+            }
+          },
           animation: { animateScale: true, animateRotate: true }
         }
       });
@@ -112,8 +121,26 @@ export class ApplicationDetailsDialog implements AfterViewInit, OnDestroy {
         data: this.barChartData,
         options: {
           responsive: true,
-          plugins: { legend: { position: 'top', labels: { color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' } } },
-          scales: { y: { ticks: { color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' } }, x: { ticks: { color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' } } }
+          plugins: {
+            legend: { position: 'top', labels: { color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' } },
+            tooltip: {
+              callbacks: {
+                label: function(context: any) {
+                  return `${context.dataset.label}: ${context.parsed.y}`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              title: { display: true, text: 'Risk Score', color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' },
+              ticks: { color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' }
+            },
+            x: {
+              title: { display: true, text: 'Factors', color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' },
+              ticks: { color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' }
+            }
+          }
         }
       });
       new Chart(this.lineChartRef.nativeElement, {
@@ -121,8 +148,32 @@ export class ApplicationDetailsDialog implements AfterViewInit, OnDestroy {
         data: this.lineChartData,
         options: {
           responsive: true,
-          plugins: { legend: { position: 'top', labels: { color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' } } },
-          scales: { y: { ticks: { color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' } }, x: { ticks: { color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' } } }
+          plugins: {
+            legend: { position: 'top', labels: { color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' } },
+            tooltip: {
+              callbacks: {
+                label: function(context: any) {
+                  return `Balance: $${context.parsed.y.toFixed(2)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              title: { display: true, text: 'Remaining Balance ($)', color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' },
+              ticks: {
+                color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A',
+                callback: function(value: number) {
+                  return `$${value.toLocaleString()}`;
+                }
+              },
+              min: 0
+            },
+            x: {
+              title: { display: true, text: 'Time', color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' },
+              ticks: { color: this.isDarkMode ? '#E5E7EB' : '#1E3A8A' }
+            }
+          }
         }
       });
     }
@@ -232,18 +283,49 @@ export class ApplicationDetailsDialog implements AfterViewInit, OnDestroy {
     ];
 
     // Line Chart Data (Repayment Timeline)
-    const balance = data.loanAmount;
-    const monthlyRate = data.interestRate / 100 / 12;
-    const months = data.repaymentPeriod;
-    const paymentPerMonth = data.monthlyPayment;
+    const balance = data.loanAmount || 0;
+    const monthlyRate = (data.interestRate || 0) / 100 / 12;
+    const months = data.repaymentPeriod || 0;
+    let paymentPerMonth = data.monthlyPayment || 0;
     const balances = [];
+    const labels = [];
+
+    // Validate inputs
+    if (balance <= 0 || months <= 0 || monthlyRate < 0) {
+      console.warn('Invalid loan data: loanAmount, repaymentPeriod, or interestRate is invalid. Displaying empty chart.');
+      this.lineChartData.labels = ['Start'];
+      this.lineChartData.datasets[0].data = [0];
+      data.documents = data.documents?.map(doc => ({ ...doc, isVerified: doc.isVerified ?? false, loadError: false })) || [];
+      return;
+    }
+
+    // Calculate and validate monthly payment
+    const calculateMonthlyPayment = (principal: number, annualRate: number, months: number): number => {
+      const monthlyRate = annualRate / 100 / 12;
+      if (monthlyRate === 0) return principal / months; // Handle 0% interest
+      return principal * (monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
+    };
+    const expectedPayment = calculateMonthlyPayment(balance, data.interestRate || 0, months);
+    if (Math.abs(expectedPayment - paymentPerMonth) > 0.01 && paymentPerMonth !== 0) {
+      console.warn(`Monthly payment discrepancy. Expected: ${expectedPayment.toFixed(2)}, Got: ${paymentPerMonth.toFixed(2)}. Using expected value.`);
+      paymentPerMonth = expectedPayment;
+    }
+
+    // Calculate balances with proper amortization
     let remainingBalance = balance;
-    for (let i = 0; i <= months && i <= 60; i += 12) {
-      balances.push(remainingBalance);
-      remainingBalance = remainingBalance * (1 + monthlyRate) - paymentPerMonth;
+    const maxDataPoints = 10; // Limit points for readability
+    const step = Math.max(1, Math.floor(months / maxDataPoints)); // Sample every ~step months
+    for (let month = 0; month <= months; month++) {
+      if (month % step === 0 || month === months) {
+        balances.push(remainingBalance);
+        labels.push(month === 0 ? 'Start' : `Year ${(month / 12).toFixed(1)}`);
+      }
+      const interest = remainingBalance * monthlyRate;
+      const principal = Math.min(paymentPerMonth - interest, remainingBalance); // Prevent overpayment
+      remainingBalance = remainingBalance - principal;
       if (remainingBalance < 0) remainingBalance = 0;
     }
-    this.lineChartData.labels = Array.from({ length: balances.length }, (_, i) => `Year ${i}`);
+    this.lineChartData.labels = labels;
     this.lineChartData.datasets[0].data = balances;
 
     data.documents = data.documents?.map(doc => ({ ...doc, isVerified: doc.isVerified ?? false, loadError: false })) || [];
@@ -339,5 +421,4 @@ export class ApplicationDetailsDialog implements AfterViewInit, OnDestroy {
   closeDialog(result?: { action: 'approve' | 'reject' }): void {
     this.dialogRef.close(result);
   }
-
 }
