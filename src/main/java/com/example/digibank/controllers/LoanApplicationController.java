@@ -12,18 +12,23 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itextpdf.forms.PdfAcroForm;
 import com.itextpdf.forms.fields.PdfFormField;
 import com.itextpdf.forms.fields.PdfSignatureFormField;
+import com.itextpdf.kernel.geom.PageSize;
 import com.itextpdf.kernel.geom.Rectangle;
 import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfPage;
 import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.kernel.pdf.annot.PdfTextAnnotation;
+import com.itextpdf.layout.element.AreaBreak;
 import com.itextpdf.layout.element.Cell;
 import com.itextpdf.layout.element.Paragraph;
+import com.itextpdf.layout.properties.AreaBreakType;
 import com.itextpdf.layout.properties.TextAlignment;
+import com.itextpdf.layout.properties.UnitValue;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 import com.itextpdf.layout.Document;
 import com.itextpdf.layout.element.Table;
-
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -333,8 +338,6 @@ public class LoanApplicationController {
                 if (tempSessionOpt.isEmpty()) {
                     log.warn("No temp session found for tempSessionId: {} for userId: {}", tempSessionId, userId);
                     log.info("Continuing without temp session as we have the data in the request body");
-                    // Instead of returning error, we'll continue without the temp session
-                    // since we already have the data in the request
                 } else {
                     tempSession = tempSessionOpt.get();
                     log.info("Found TempSession with id: {}, createdAt: {}, expiresAt: {}",
@@ -342,15 +345,31 @@ public class LoanApplicationController {
                 }
             }
 
-            // Save UserSession
-            UserSession userSession = new UserSession();
-            userSession.setUserId(userId);
+            // Find or create UserSession
+            Optional<UserSession> existingSessionOpt = userSessionRepository
+                    .findTopByUserIdOrderByCreatedAtDesc(userId);
+            UserSession userSession = existingSessionOpt.orElseGet(() -> {
+                UserSession newSession = new UserSession();
+                newSession.setUserId(userId);
+                newSession.setId(UUID.randomUUID().toString());
+                return newSession;
+            });
+
+            // Update UserSession with new data
             userSession.setLoanSimulation(objectMapper.writeValueAsString(loanSimulation));
             userSession.setSelectedOffer(objectMapper.writeValueAsString(selectedOffer));
             userSession.setApplicationStatus(status);
             userSession.setCreatedAt(LocalDateTime.parse(createdAtStr, DateTimeFormatter.ISO_DATE_TIME));
+            userSession.setUpdatedAt(LocalDateTime.now());
+            userSession.setIsActive(true);
+
+            // Reset stepData and currentStep for new context
+            userSession.setStepData("{}");
+            userSession.setCurrentStep(1);
+
+            // Save UserSession
             userSessionRepository.save(userSession);
-            log.info("Saved UserSession for userId: {}", userId);
+            log.info("Saved/Updated UserSession for userId: {}", userId);
 
             // Save LoanApplication
             LoanApplication loanApplication = new LoanApplication();
@@ -787,11 +806,13 @@ public class LoanApplicationController {
             @RequestParam(value = "applicationId", required = false) String applicationId) {
         try {
             final String userId = getAuthenticatedUserId();
-            if (docType == null || docType.trim().isEmpty() || !List.of("payslip", "bankStatement", "signedContract").contains(docType)) {
+            if (docType == null || docType.trim().isEmpty()
+                    || !List.of("payslip", "bankStatement", "signedContract").contains(docType)) {
                 log.error("Invalid or missing docType for userId: {}. Provided: {}", userId, docType);
                 return ResponseEntity.badRequest().body(Map.of(
                         "status", "error",
-                        "message", "Invalid or missing docType. Must be 'payslip', 'bankStatement', or 'signedContract'"));
+                        "message",
+                        "Invalid or missing docType. Must be 'payslip', 'bankStatement', or 'signedContract'"));
             }
 
             String fileUrl = fileStorageService.store(file);
@@ -884,7 +905,8 @@ public class LoanApplicationController {
                 loanApplication.setStatus("SIGNED");
                 loanApplication.setContractDocumentUrl(fileUrl);
                 loanApplication.setProcessedAt(LocalDateTime.now());
-                log.debug("Set LoanApplication status to SIGNED for userId: {}, applicationId: {}", userId, applicationId);
+                log.debug("Set LoanApplication status to SIGNED for userId: {}, applicationId: {}", userId,
+                        applicationId);
             }
 
             log.debug("Saving LoanApplication for userId: {}, step: {}", userId, stepNumber);
@@ -1004,7 +1026,7 @@ public class LoanApplicationController {
                         return newApp;
                     });
 
-            loanApplication.setStatus("UNDER_REVIEW"); // Changed from SUBMITTED          
+            loanApplication.setStatus("UNDER_REVIEW"); // Changed from SUBMITTED
             loanApplication.setApplicationData(objectMapper.writeValueAsString(applicationData));
             loanApplication.setSubmissionDate(LocalDateTime.now());
             loanApplication.setStepData(updatedStepData);
@@ -1077,8 +1099,7 @@ public class LoanApplicationController {
                     .findByUserIdAndStatusIn(
                             userId,
                             Arrays.asList("SUBMITTED", "UNDER_REVIEW", "APPROVED", "ADDITIONAL_INFO_REQUIRED"),
-                            Sort.by(Sort.Direction.DESC, "submissionDate")
-                    );
+                            Sort.by(Sort.Direction.DESC, "submissionDate"));
             Optional<LoanApplication> applicationOpt = applications.stream().findFirst();
             if (applicationOpt.isEmpty()) {
                 log.warn("No active applications found for userId: {}", userId);
@@ -1141,8 +1162,7 @@ public class LoanApplicationController {
                     .findByUserIdAndStatusIn(
                             userId,
                             Arrays.asList("SUBMITTED", "UNDER_REVIEW", "APPROVED", "ADDITIONAL_INFO_REQUIRED"),
-                            Sort.by(Sort.Direction.DESC, "submissionDate")
-                    );
+                            Sort.by(Sort.Direction.DESC, "submissionDate"));
             if (applications.isEmpty()) {
                 log.info("No active loan applications found for userId: {}", userId);
                 return ResponseEntity.ok(Map.of(
@@ -1209,7 +1229,6 @@ public class LoanApplicationController {
         }
     }
 
-
     @GetMapping("/archive")
     public ResponseEntity<?> getCustomerArchivedApplications() {
         try {
@@ -1217,8 +1236,7 @@ public class LoanApplicationController {
             if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
                         "status", "error",
-                        "message", "User not authenticated"
-                ));
+                        "message", "User not authenticated"));
             }
 
             // Fetch only rejected and signed applications for archive
@@ -1242,7 +1260,8 @@ public class LoanApplicationController {
                 appData.put("totalRepayment", app.getTotalRepayment());
                 appData.put("bankName", app.getBankName());
                 appData.put("rejectionReason", app.getRejectionReason() != null ? app.getRejectionReason() : "");
-                appData.put("contractDocumentUrl", app.getContractDocumentUrl() != null ? app.getContractDocumentUrl() : "");
+                appData.put("contractDocumentUrl",
+                        app.getContractDocumentUrl() != null ? app.getContractDocumentUrl() : "");
                 appData.put("processedAt", app.getProcessedAt());
 
                 // Parse stepData JSON
@@ -1281,6 +1300,7 @@ public class LoanApplicationController {
                     "message", "Failed to retrieve archived applications: " + e.getMessage()));
         }
     }
+
     @GetMapping("/documents/{filename:.+}")
     public ResponseEntity<Resource> serveFile(@PathVariable String filename) {
         try {
@@ -1571,7 +1591,7 @@ public class LoanApplicationController {
         try {
             List<LoanApplication> applications = applicationRepository.findByStatus("UNDER_REVIEW",
                     Sort.by("submissionDate").ascending());
-    
+
             return ResponseEntity.ok(Map.of(
                     "status", "success",
                     "data", applications.stream()
@@ -1584,7 +1604,7 @@ public class LoanApplicationController {
                     "message", "Failed to load applications"));
         }
     }
-    
+
     private Map<String, Object> mapToAgentViewDto(LoanApplication app) {
         Map<String, Object> dto = new HashMap<>();
         dto.put("id", app.getId());
@@ -1633,6 +1653,7 @@ public class LoanApplicationController {
 
         return dto;
     }
+
     // Approve application
     @PostMapping("/agent/{id}/approve")
     public ResponseEntity<?> approveApplication(
@@ -1651,7 +1672,8 @@ public class LoanApplicationController {
             applicationRepository.save(application);
 
             // Update UserSession
-            Optional<UserSession> sessionOpt = userSessionRepository.findTopByUserIdOrderByCreatedAtDesc(application.getUserId());
+            Optional<UserSession> sessionOpt = userSessionRepository
+                    .findTopByUserIdOrderByCreatedAtDesc(application.getUserId());
             if (sessionOpt.isPresent()) {
                 UserSession session = sessionOpt.get();
                 session.setApplicationStatus("APPROVED");
@@ -1693,7 +1715,8 @@ public class LoanApplicationController {
             applicationRepository.save(application);
 
             // Update UserSession
-            Optional<UserSession> sessionOpt = userSessionRepository.findTopByUserIdOrderByCreatedAtDesc(application.getUserId());
+            Optional<UserSession> sessionOpt = userSessionRepository
+                    .findTopByUserIdOrderByCreatedAtDesc(application.getUserId());
             if (sessionOpt.isPresent()) {
                 UserSession session = sessionOpt.get();
                 session.setApplicationStatus("REJECTED");
@@ -1718,13 +1741,14 @@ public class LoanApplicationController {
 
     private String generateContractUrl(LoanApplication application) {
         try {
-            String fileName = "contract_" + application.getId() + "_" + UUID.randomUUID().toString().substring(0, 8) + ".pdf";
+            String fileName = "contract_" + application.getId() + "_" + UUID.randomUUID().toString().substring(0, 8)
+                    + ".pdf";
             Path filePath = Paths.get(uploadDirectory).resolve(fileName).toAbsolutePath().normalize();
 
             // Initialize PDF document
             PdfWriter writer = new PdfWriter(filePath.toFile());
             PdfDocument pdf = new PdfDocument(writer);
-            Document document = new Document(pdf);
+            Document document = new Document(pdf, PageSize.A4);
 
             // Add title
             document.add(new Paragraph("Loan Contract")
@@ -1764,8 +1788,8 @@ public class LoanApplicationController {
                     application.getLoanAmount(),
                     application.getMonthlyPayment(),
                     application.getRepaymentPeriod());
-            float[] columnWidths = {1, 2, 2, 2};
-            Table table = new Table(columnWidths);
+            float[] columnWidths = { 1, 2, 2, 2 };
+            Table table = new Table(UnitValue.createPercentArray(columnWidths)).useAllAvailableWidth();
             table.addHeaderCell(new Cell().add(new Paragraph("Month").setBold()));
             table.addHeaderCell(new Cell().add(new Paragraph("Payment Date").setBold()));
             table.addHeaderCell(new Cell().add(new Paragraph("Payment Amount").setBold()));
@@ -1778,20 +1802,65 @@ public class LoanApplicationController {
             }
             document.add(table);
 
+            // Ensure signature section is after repayment schedule
+            document.add(new Paragraph("\n").setFixedLeading(40)); // Padding after table
+
+            // Add signature section on the last page
+            PdfPage lastPage = pdf.getLastPage();
+            float pageHeight = lastPage.getPageSize().getHeight();
+            float bottomMargin = document.getBottomMargin(); // Default 36pt
+            float signatureFieldHeight = 50;
+            float signatureFieldWidth = 200;
+            float signatureX = 150; // Align with signature text
+
+            // Force signature section to be at the bottom of the page or new page
+            float signatureSectionHeight = 20 + 20 + signatureFieldHeight + 30; // Padding + title + text + field + date
+            float usedHeight = document.getRenderer().getCurrentArea().getBBox().getHeight();
+            float remainingSpace = pageHeight - bottomMargin - usedHeight;
+
             // Add signature section
-            document.add(new Paragraph("\n\nSignature").setFontSize(12).setBold());
+            document.add(new Paragraph("Signature")
+                    .setFontSize(12)
+                    .setBold()
+                    .setMarginLeft(50));
+
             Paragraph signatureText = new Paragraph("Borrower Signature:")
                     .setFontSize(10)
                     .setMarginLeft(50)
                     .setFixedLeading(20);
             document.add(signatureText);
 
-            // Add signature form field beside the text
+            // Calculate signature field position
+            float signatureY = bottomMargin + 150; // Start ~150pt from bottom to ensure space for field and date
+            if (remainingSpace < signatureSectionHeight + 100) { // Add buffer to avoid overlap
+                document.add(new AreaBreak()); // Move to new page if not enough space
+                lastPage = pdf.getLastPage();
+                signatureY = pageHeight - document.getTopMargin() - 150; // Reset Y for new page
+                // Re-add signature section on new page
+                document.add(new Paragraph("\n").setFixedLeading(40));
+                document.add(new Paragraph("Signature")
+                        .setFontSize(12)
+                        .setBold()
+                        .setMarginLeft(50));
+                document.add(signatureText);
+            }
+
+            // Add signature form field with visible border
             PdfAcroForm form = PdfAcroForm.getAcroForm(pdf, true);
-            Rectangle signatureRect = new Rectangle(150, 120, 200, 50); // Adjusted: x=150, y=120 to align with text
+            Rectangle signatureRect = new Rectangle(signatureX, signatureY, signatureFieldWidth, signatureFieldHeight);
             PdfSignatureFormField signatureField = PdfFormField.createSignature(pdf, signatureRect);
             signatureField.setFieldName("BorrowerSignature");
+            signatureField.setPage(pdf.getPageNumber(lastPage));
+            signatureField.setBorderColor(com.itextpdf.kernel.colors.ColorConstants.BLACK);
+            signatureField.setBorderWidth(1);
             form.addField(signatureField);
+
+            // Log form fields and coordinates
+            Map<String, PdfFormField> formFields = form.getFormFields();
+            log.info("Form fields in PDF: {}", formFields.keySet());
+            log.info("Signature field placed at X={}, Y={}, TopY={}, Width={}, Height={}, Page={}",
+                    signatureRect.getX(), signatureRect.getY(), signatureRect.getY() + signatureRect.getHeight(),
+                    signatureRect.getWidth(), signatureRect.getHeight(), pdf.getPageNumber(lastPage));
 
             // Add date below
             document.add(new Paragraph("Date: " + LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE))
@@ -1819,7 +1888,8 @@ public class LoanApplicationController {
         }
     }
 
-    private List<Map<String, String>> calculateRepaymentSchedule(double loanAmount, double monthlyPayment, int repaymentPeriod) {
+    private List<Map<String, String>> calculateRepaymentSchedule(double loanAmount, double monthlyPayment,
+            int repaymentPeriod) {
         List<Map<String, String>> schedule = new ArrayList<>();
         double remainingBalance = loanAmount;
         LocalDateTime paymentDate = LocalDateTime.now().plusMonths(1); // First payment one month from now
@@ -1838,6 +1908,7 @@ public class LoanApplicationController {
 
         return schedule;
     }
+
     private List<Map<String, String>> extractDocumentsFromStepData(String stepDataJson) {
         List<Map<String, String>> documents = new ArrayList<>();
         if (stepDataJson == null || stepDataJson.isEmpty())
@@ -1847,11 +1918,12 @@ public class LoanApplicationController {
             Map<String, Object> stepData = objectMapper.readValue(stepDataJson,
                     new TypeReference<Map<String, Object>>() {
                     });
-            String[] docTypes = { "idCardMetadata", "payslipMetadata", "bankStatementMetadata", "signedContractMetadata" };
+            String[] docTypes = { "idCardMetadata", "payslipMetadata", "bankStatementMetadata",
+                    "signedContractMetadata" };
 
             for (String docType : docTypes) {
-                int stepNum = docType.equals("idCardMetadata") ? 1 : docType.equals("payslipMetadata") ? 2 : 
-                             docType.equals("bankStatementMetadata") ? 3 : 4;
+                int stepNum = docType.equals("idCardMetadata") ? 1
+                        : docType.equals("payslipMetadata") ? 2 : docType.equals("bankStatementMetadata") ? 3 : 4;
                 Map<String, Object> step = (Map<String, Object>) stepData.get("step" + stepNum);
                 if (step != null && step.containsKey(docType)) {
                     Map<String, Object> metadata = (Map<String, Object>) step.get(docType);
@@ -1941,8 +2013,7 @@ public class LoanApplicationController {
                             "applicationId", application.getId(),
                             "status", application.getStatus(),
                             "contractDocumentUrl", application.getContractDocumentUrl(),
-                            "rejectionReason", application.getRejectionReason()
-                    )));
+                            "rejectionReason", application.getRejectionReason())));
         } catch (IllegalStateException e) {
             log.error("Authentication error for applicationId: {}", id, e);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
