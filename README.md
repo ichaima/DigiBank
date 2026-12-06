@@ -234,7 +234,7 @@ npm test        # tests unitaires (Karma + Jasmine)
 
 **Chaima Baraket** — Projet de Fin d'Études, ISTIC, 2025
 
-🔗 [GitHub : @ichaima](https://github.com/ichaima) · [LinkedIn](https://www.linkedin.com/in/shaymabaraket/)
+🔗 [GitHub : @ichaima](https://github.com/ichaima) · [LinkedIn](https://www.linkedin.com/in/chaimabaraket/)
 
 ---
 
