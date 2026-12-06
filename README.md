@@ -232,9 +232,9 @@ npm test        # tests unitaires (Karma + Jasmine)
 
 ## 👩‍💻 Auteure
 
-**<Ton nom complet>** — Projet de Fin d'Études, <établissement>, <année universitaire>
-Encadrant(e) : <nom>
-🔗 [GitHub : @ichaima](https://github.com/ichaima) · [LinkedIn](<ton lien LinkedIn>)
+**Chaima Baraket** — Projet de Fin d'Études, ISTIC, 2025
+
+🔗 [GitHub : @ichaima](https://github.com/ichaima) · [LinkedIn](https://www.linkedin.com/in/shaymabaraket/)
 
 ---
 
