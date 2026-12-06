@@ -106,16 +106,25 @@ flowchart TB
         SVC[Services · Guards · Interceptor]
         OCR[Tesseract.js · pdf-lib · Chart.js]
     end
-    KC[(Keycloak<br/>:8180)]
-    API[API REST<br/>:9090]
+    subgraph Back["Backend : Spring Boot 3 / Java 21"]
+        API[API REST :9090<br/>Spring Security · OAuth2]
+        PDF[iText 7<br/>génération de contrats PDF]
+    end
+    KC[(Keycloak :8180<br/>realm digibank-realm)]
+    PG[(PostgreSQL<br/>demandes · offres · signalements)]
+    MG[(MongoDB<br/>sessions · contexte temporaire)]
     UI --> SVC --> API
     UI --> OCR
     SVC -. JWT .-> KC
     API --> KC
+    API --> PDF
+    API --> PG
+    API --> MG
 ```
 
-> ℹ️ Ce dépôt contient le **frontend Angular**. Il communique avec une **API REST** (port `9090`) et un serveur **Keycloak** (port `8180`) configurés dans [`src/proxy.conf.json`](src/proxy.conf.json).
-> 🔗 **Backend : `<lien vers le dépôt du backend>`**
+> ℹ️ Ce dépôt contient le **frontend Angular**. Il communique avec une **API REST Spring Boot** (port `9090`) et un serveur **Keycloak** (port `8180`) configurés dans [`src/proxy.conf.json`](src/proxy.conf.json).
+>
+> 🔗 **Backend : [github.com/shayma-b/digibank (branche `digibank-backend`)](https://github.com/shayma-b/digibank/tree/digibank-backend)**
 
 ### Structure du projet
 
@@ -151,8 +160,10 @@ src/app/
 |---|---|
 | Framework | Angular 19 (composants *standalone*), TypeScript 5.7, RxJS |
 | UI / Design | Tailwind CSS 3, Angular Material / CDK, Font Awesome, animations GSAP |
-| Authentification | Keycloak, JWT (`jwt-decode`) |
-| Documents | `tesseract.js` (OCR), `pdf-lib`, `ng2-pdf-viewer` |
+| Backend | Spring Boot 3.4, Java 21, Maven, Spring Security (OAuth2 Resource Server) |
+| Bases de données | PostgreSQL (Spring Data JPA / Hibernate), MongoDB (sessions et contexte temporaire) |
+| Authentification | Keycloak (realm `digibank-realm`), JWT (`jwt-decode` côté Angular) |
+| Documents | `tesseract.js` (OCR), `pdf-lib`, `ng2-pdf-viewer`, iText 7 (PDF côté serveur) |
 | Visualisation | Chart.js, `ng2-charts`, `chartjs-plugin-datalabels` |
 | Tests | Jasmine, Karma |
 
@@ -161,28 +172,39 @@ src/app/
 ## 🚀 Installation et lancement
 
 ### Prérequis
-- [Node.js](https://nodejs.org/) ≥ 18 et npm
-- Angular CLI : `npm install -g @angular/cli`
-- Le **backend** démarré sur `http://localhost:9090`
-- **Keycloak** démarré sur `http://localhost:8180`
+- [Node.js](https://nodejs.org/) ≥ 18 et npm, puis Angular CLI : `npm install -g @angular/cli`
+- [Java 21](https://adoptium.net/) (le backend embarque le wrapper Maven `mvnw`)
+- [PostgreSQL](https://www.postgresql.org/) avec une base nommée `digibank`
+- [MongoDB](https://www.mongodb.com/) sur le port `27017`
+- [Keycloak](https://www.keycloak.org/) sur le port `8180`, avec un realm `digibank-realm`, un client `digibank-client` et un rôle `bank_agent`
 
-### Étapes
+### 1. Backend
 
 ```bash
-# 1. Cloner le dépôt
+git clone -b digibank-backend https://github.com/shayma-b/digibank.git digibank-backend
+cd digibank-backend
+```
+
+Renseigner vos identifiants locaux (PostgreSQL, Keycloak) dans `src/main/resources/application.properties`, puis lancer :
+
+```bash
+./mvnw spring-boot:run
+```
+
+L'API démarre sur **http://localhost:9090**.
+
+### 2. Frontend
+
+```bash
 git clone https://github.com/ichaima/DigiBank.git
 cd DigiBank
-
-# 2. Installer les dépendances
 npm install
-
-# 3. Lancer le serveur de développement
 npm start
 ```
 
 Ouvrir ensuite **http://localhost:4200**.
 
-### Autres commandes
+### Autres commandes (frontend)
 
 ```bash
 npm run build   # build de production -> dist/
@@ -194,6 +216,7 @@ npm test        # tests unitaires (Karma + Jasmine)
 ## 🗺️ Perspectives d'évolution
 
 - [ ] Externaliser les URLs d'API dans `environment.ts` (au lieu de `localhost:9090` en dur)
+- [ ] Externaliser les secrets du backend (variables d'environnement) et ne plus versionner `uploads/`
 - [ ] Protéger toutes les routes sensibles avec `AuthGuard` + garde par rôle
 - [ ] Notifications temps réel (WebSocket) à la place du *polling*
 - [ ] Taux d'intérêt dynamique selon le profil du client
