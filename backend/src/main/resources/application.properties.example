@@ -1,0 +1,40 @@
+server.port=9090
+spring.application.name=digibank
+spring.profiles.active=test
+spring.main.allow-bean-definition-overriding=true
+
+# PostgreSQL Configuration
+spring.datasource.url=jdbc:postgresql://localhost:5432/digibank
+spring.datasource.username=postgres
+spring.datasource.password=CHANGE_ME
+spring.datasource.driver-class-name=org.postgresql.Driver
+spring.jpa.database=postgresql
+spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+logging.level.org.hibernate.type.descriptor.sql.BasicBinder=TRACE
+
+# MongoDB Configuration
+spring.data.mongodb.database=digibank
+spring.data.mongodb.uri=mongodb://localhost:27017/digibank
+spring.data.mongodb.auto-index-creation=true
+
+# Keycloak Configuration
+keycloak.auth-server-url=http://localhost:8180
+keycloak.realm=digibank-realm
+keycloak.resource=digibank-client
+keycloak.public-client=true
+keycloak.bearer-only=false 
+spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:8180/realms/digibank-realm
+# Keycloak Admin Credentials
+keycloak.admin.client-id=admin-cli
+keycloak.admin-username=CHANGE_ME
+keycloak.admin-password=CHANGE_ME
+
+# File Upload Settings
+spring.servlet.multipart.enabled=true
+spring.servlet.multipart.max-file-size=5MB
+spring.servlet.multipart.max-request-size=5MB
+file.upload-dir=uploads
+server.base-url=http://localhost:9090

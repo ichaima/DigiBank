@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="src/assets/img/digibanklogo.png" alt="Logo DigiBank" width="110"/>
+<img src="frontend/src/assets/img/digibanklogo.png" alt="Logo DigiBank" width="110"/>
 
 # DigiBank
 
@@ -122,34 +122,31 @@ flowchart TB
     API --> MG
 ```
 
-> ℹ️ Ce dépôt contient le **frontend Angular**. Il communique avec une **API REST Spring Boot** (port `9090`) et un serveur **Keycloak** (port `8180`) configurés dans [`src/proxy.conf.json`](src/proxy.conf.json).
->
-> 🔗 **Backend : [github.com/shayma-b/digibank (branche `digibank-backend`)](https://github.com/shayma-b/digibank/tree/digibank-backend)**
+> ℹ️ Ce dépôt regroupe les deux parties de l'application : le **frontend Angular** dans [`frontend/`](frontend) et l'**API REST Spring Boot** dans [`backend/`](backend). Le frontend appelle l'API (port `9090`) et Keycloak (port `8180`), configurés dans [`frontend/src/proxy.conf.json`](frontend/src/proxy.conf.json).
 
-### Structure du projet
+### Structure du dépôt
 
 ```
-src/app/
-├── auth/                     # login, signup, mot de passe oublié, code, reset, guard
-├── home/                     # page d'accueil
-├── loan-simulation/          # simulateur de prêt
-├── offers/                   # offre personnalisée
-├── loan-application/         # parcours en 5 étapes
-│   ├── personal-info/        #   identité (OCR pièce d'identité)
-│   ├── employment-info/      #   emploi (OCR justificatifs)
-│   ├── financial-info/       #   finances (OCR relevé bancaire)
-│   ├── summary/              #   récapitulatif
-│   ├── submission/           #   soumission
-│   └── document-preview/     #   aperçu des documents
-├── user-dashboard/           # espace client (demandes, brouillons, archive, paramètres, support)
-├── bankagent-dashboard/      # espace agent (demandes, archive)
-├── admin-overview/           # espace admin
-├── admin-stats/              # statistiques (Chart.js)
-├── admin-reports/            # signalements
-├── application-details-dialog/  reject-dialog/
-├── services/                 # auth, loan-application, loan-simulation, stats, report
-├── interceptors/             # injection du JWT + refresh sur 401
-└── models/
+DigiBank/
+├── frontend/                 # Application Angular 19
+│   └── src/app/
+│       ├── auth/             #   login, signup, mot de passe oublié, code, reset, guard
+│       ├── home/             #   page d'accueil
+│       ├── loan-simulation/  #   simulateur de prêt
+│       ├── offers/           #   offre personnalisée
+│       ├── loan-application/ #   parcours en 5 étapes (OCR)
+│       ├── user-dashboard/   #   espace client
+│       ├── bankagent-dashboard/  # espace agent
+│       ├── admin-*/          #   statistiques et signalements
+│       ├── services/ · interceptors/ · models/
+├── backend/                  # API Spring Boot 3 / Java 21
+│   └── src/main/java/com/example/digibank/
+│       ├── controllers/      #   Auth, LoanApplication, LoanOffer, LoanSimulation, Report, Stats
+│       ├── services/         #   logique métier, stockage des fichiers, statistiques
+│       ├── repositories/     #   Spring Data JPA (PostgreSQL) et MongoDB
+│       ├── models/ · config/ #   entités, sécurité (Keycloak / JWT)
+│       └── payload/ · DTO/
+└── README.md
 ```
 
 ---
@@ -178,14 +175,21 @@ src/app/
 - [MongoDB](https://www.mongodb.com/) sur le port `27017`
 - [Keycloak](https://www.keycloak.org/) sur le port `8180`, avec un realm `digibank-realm`, un client `digibank-client` et un rôle `bank_agent`
 
-### 1. Backend
+### 1. Cloner le dépôt
 
 ```bash
-git clone -b digibank-backend https://github.com/shayma-b/digibank.git digibank-backend
-cd digibank-backend
+git clone https://github.com/ichaima/DigiBank.git
+cd DigiBank
 ```
 
-Renseigner vos identifiants locaux (PostgreSQL, Keycloak) dans `src/main/resources/application.properties`, puis lancer :
+### 2. Backend
+
+```bash
+cd backend
+cp src/main/resources/application.properties.example src/main/resources/application.properties
+```
+
+Renseigner vos identifiants locaux (PostgreSQL, Keycloak) dans `application.properties` (ce fichier n'est pas versionné), puis lancer :
 
 ```bash
 ./mvnw spring-boot:run
@@ -193,18 +197,19 @@ Renseigner vos identifiants locaux (PostgreSQL, Keycloak) dans `src/main/resourc
 
 L'API démarre sur **http://localhost:9090**.
 
-### 2. Frontend
+### 3. Frontend
+
+Dans un second terminal :
 
 ```bash
-git clone https://github.com/ichaima/DigiBank.git
-cd DigiBank
+cd frontend
 npm install
 npm start
 ```
 
 Ouvrir ensuite **http://localhost:4200**.
 
-### Autres commandes (frontend)
+### Autres commandes (depuis `frontend/`)
 
 ```bash
 npm run build   # build de production -> dist/
@@ -227,10 +232,9 @@ npm test        # tests unitaires (Karma + Jasmine)
 
 ## 👩‍💻 Auteure
 
-**Ichaima**  Projet de Fin d'Études
-🔗 [GitHub : @ichaima](https://github.com/ichaima)
-
-> *Ajoutez ici votre établissement, l'année universitaire, votre encadrant et vos liens (LinkedIn, e-mail).*
+**<Ton nom complet>** — Projet de Fin d'Études, <établissement>, <année universitaire>
+Encadrant(e) : <nom>
+🔗 [GitHub : @ichaima](https://github.com/ichaima) · [LinkedIn](<ton lien LinkedIn>)
 
 ---
 
