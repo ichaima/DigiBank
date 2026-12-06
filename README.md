@@ -1,59 +1,218 @@
-# Digibank
+<div align="center">
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.0.
+<img src="src/assets/img/digibanklogo.png" alt="Logo DigiBank" width="110"/>
 
-## Development server
+# DigiBank
 
-To start a local development server, run:
+**Plateforme bancaire 100 % digitale de demande de prêt en ligne**
+*Simulation · Offre personnalisée · Dossier numérique avec OCR · Validation par un agent · Signature électronique du contrat*
 
-```bash
-ng serve
+![Angular](https://img.shields.io/badge/Angular-19-DD0031?logo=angular&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)
+![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
+![Angular Material](https://img.shields.io/badge/Angular_Material-19-3F51B5?logo=angular&logoColor=white)
+![Keycloak](https://img.shields.io/badge/Auth-Keycloak%20%2B%20JWT-4D4D4D)
+![Status](https://img.shields.io/badge/Projet-PFE-gold)
+
+</div>
+
+---
+
+## 📖 À propos
+
+**DigiBank** est mon **Projet de Fin d'Études (PFE)**. L'objectif : digitaliser de bout en bout le parcours d'un crédit bancaire, de la simulation jusqu'à la signature du contrat, sans que le client n'ait à se déplacer en agence.
+
+Le projet adresse trois profils d'utilisateurs, chacun avec son propre espace :
+
+| Profil | Ce qu'il peut faire |
+|---|---|
+| 👤 **Client** | Simuler un prêt, choisir une offre, remplir son dossier en 5 étapes, suivre ses demandes, signer son contrat, consulter ses archives |
+| 🏦 **Agent bancaire** (`bank_agent`) | Consulter les dossiers soumis, examiner les pièces justificatives, approuver ou rejeter (avec motif), demander des informations complémentaires, archiver |
+| 🛡️ **Administrateur** | Suivre les statistiques globales (graphiques), traiter les signalements / retours utilisateurs |
+
+---
+
+## ✨ Fonctionnalités principales
+
+### Côté client
+- **Simulateur de prêt** interactif (montant, durée, revenu mensuel, assurance) avec calcul de la mensualité en temps réel
+- **Offres personnalisées** générées par l'API en fonction de la simulation
+- **Parcours de demande en 5 étapes** : informations personnelles → emploi → situation financière → récapitulatif → soumission
+- **OCR intégré (Tesseract.js)** : pré-remplissage automatique des champs à partir de la pièce d'identité, du relevé bancaire et des justificatifs d'emploi
+- **Brouillons** : sauvegarde et reprise d'une demande en cours à tout moment
+- **Suivi en temps réel** du statut de chaque demande
+- **Signature électronique du contrat** (canvas de signature + intégration dans le PDF via `pdf-lib`)
+- **Archive client** des demandes terminées, **paramètres du compte** et **support / signalement**
+
+### Côté agent bancaire
+- Liste des demandes soumises avec **visualisation des documents** (aperçu PDF / image)
+- Décisions : **approuver**, **rejeter avec motif**, **demander des informations complémentaires**
+- **Archive agent** des dossiers traités
+
+### Côté administrateur
+- **Tableau de bord statistique** : graphiques en barres (demandes par statut) et en secteurs (statut des signalements) avec Chart.js
+- **Gestion des signalements** utilisateurs (consultation et marquage « résolu »)
+
+### Authentification et sécurité
+- Inscription, connexion, **mot de passe oublié → code de vérification → réinitialisation**
+- Authentification **JWT** adossée à **Keycloak**, avec **rafraîchissement automatique du token**
+- **Intercepteur HTTP** qui injecte le token et rejoue la requête après un 401
+- Accès conditionné par les **rôles** (client / `bank_agent` / admin)
+- **Contexte invité** : un visiteur peut simuler un prêt avant de se connecter, sa simulation est ensuite rattachée à son compte
+
+---
+
+## 🔄 Cycle de vie d'une demande
+
+```mermaid
+stateDiagram-v2
+    [*] --> Brouillon
+    Brouillon --> SUBMITTED: Soumission
+    SUBMITTED --> UNDER_REVIEW: Prise en charge par un agent
+    UNDER_REVIEW --> ADDITIONAL_INFO_REQUIRED: Pièces manquantes
+    ADDITIONAL_INFO_REQUIRED --> UNDER_REVIEW: Client complète le dossier
+    UNDER_REVIEW --> APPROVED: Accord
+    UNDER_REVIEW --> REJECTED: Refus (motif)
+    APPROVED --> SIGNED: Signature du contrat
+    SIGNED --> [*]
+    REJECTED --> [*]
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## 🧭 Parcours utilisateur
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
+```mermaid
+flowchart LR
+    A[Accueil] --> B[Simulation du prêt]
+    B --> C[Offre personnalisée]
+    C --> D{Connecté ?}
+    D -- Non --> E[Inscription / Connexion]
+    D -- Oui --> F
+    E --> F[Dossier en 5 étapes + OCR]
+    F --> G[Soumission]
+    G --> H[Étude par l'agent]
+    H --> I[Accord]
+    I --> J[Signature électronique]
+    J --> K[Archive]
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+---
 
-```bash
-ng generate --help
+## 🏗️ Architecture
+
+```mermaid
+flowchart TB
+    subgraph Front["Frontend : Angular 19 (ce dépôt)"]
+        UI[Composants standalone<br/>Tailwind + Material]
+        SVC[Services · Guards · Interceptor]
+        OCR[Tesseract.js · pdf-lib · Chart.js]
+    end
+    KC[(Keycloak<br/>:8180)]
+    API[API REST<br/>:9090]
+    UI --> SVC --> API
+    UI --> OCR
+    SVC -. JWT .-> KC
+    API --> KC
 ```
 
-## Building
+> ℹ️ Ce dépôt contient le **frontend Angular**. Il communique avec une **API REST** (port `9090`) et un serveur **Keycloak** (port `8180`) configurés dans [`src/proxy.conf.json`](src/proxy.conf.json).
+> 🔗 **Backend : `<lien vers le dépôt du backend>`**
 
-To build the project run:
+### Structure du projet
 
-```bash
-ng build
+```
+src/app/
+├── auth/                     # login, signup, mot de passe oublié, code, reset, guard
+├── home/                     # page d'accueil
+├── loan-simulation/          # simulateur de prêt
+├── offers/                   # offre personnalisée
+├── loan-application/         # parcours en 5 étapes
+│   ├── personal-info/        #   identité (OCR pièce d'identité)
+│   ├── employment-info/      #   emploi (OCR justificatifs)
+│   ├── financial-info/       #   finances (OCR relevé bancaire)
+│   ├── summary/              #   récapitulatif
+│   ├── submission/           #   soumission
+│   └── document-preview/     #   aperçu des documents
+├── user-dashboard/           # espace client (demandes, brouillons, archive, paramètres, support)
+├── bankagent-dashboard/      # espace agent (demandes, archive)
+├── admin-overview/           # espace admin
+├── admin-stats/              # statistiques (Chart.js)
+├── admin-reports/            # signalements
+├── application-details-dialog/  reject-dialog/
+├── services/                 # auth, loan-application, loan-simulation, stats, report
+├── interceptors/             # injection du JWT + refresh sur 401
+└── models/
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+---
 
-## Running unit tests
+## 🛠️ Stack technique
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+| Domaine | Technologies |
+|---|---|
+| Framework | Angular 19 (composants *standalone*), TypeScript 5.7, RxJS |
+| UI / Design | Tailwind CSS 3, Angular Material / CDK, Font Awesome, animations GSAP |
+| Authentification | Keycloak, JWT (`jwt-decode`) |
+| Documents | `tesseract.js` (OCR), `pdf-lib`, `ng2-pdf-viewer` |
+| Visualisation | Chart.js, `ng2-charts`, `chartjs-plugin-datalabels` |
+| Tests | Jasmine, Karma |
+
+---
+
+## 🚀 Installation et lancement
+
+### Prérequis
+- [Node.js](https://nodejs.org/) ≥ 18 et npm
+- Angular CLI : `npm install -g @angular/cli`
+- Le **backend** démarré sur `http://localhost:9090`
+- **Keycloak** démarré sur `http://localhost:8180`
+
+### Étapes
 
 ```bash
-ng test
+# 1. Cloner le dépôt
+git clone https://github.com/ichaima/DigiBank.git
+cd DigiBank
+
+# 2. Installer les dépendances
+npm install
+
+# 3. Lancer le serveur de développement
+npm start
 ```
 
-## Running end-to-end tests
+Ouvrir ensuite **http://localhost:4200**.
 
-For end-to-end (e2e) testing, run:
+### Autres commandes
 
 ```bash
-ng e2e
+npm run build   # build de production -> dist/
+npm test        # tests unitaires (Karma + Jasmine)
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+---
 
-## Additional Resources
+## 🗺️ Perspectives d'évolution
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- [ ] Externaliser les URLs d'API dans `environment.ts` (au lieu de `localhost:9090` en dur)
+- [ ] Protéger toutes les routes sensibles avec `AuthGuard` + garde par rôle
+- [ ] Notifications temps réel (WebSocket) à la place du *polling*
+- [ ] Taux d'intérêt dynamique selon le profil du client
+- [ ] Internationalisation (FR / EN / AR)
+- [ ] Déploiement via Docker + CI/CD (GitHub Actions)
+
+---
+
+## 👩‍💻 Auteure
+
+**Ichaima**  Projet de Fin d'Études
+🔗 [GitHub : @ichaima](https://github.com/ichaima)
+
+> *Ajoutez ici votre établissement, l'année universitaire, votre encadrant et vos liens (LinkedIn, e-mail).*
+
+---
+
+<div align="center">
+
+⭐ Si ce projet vous plaît, n'hésitez pas à lui laisser une étoile !
+
+</div>
